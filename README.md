@@ -7,17 +7,19 @@
 
 ## 功能
 
-1. **筛选台（v3 红金主题 UI）**：顶栏 + 渐变 Hero（今日截止 / 7 天内 / 平台任务 / 政策福利 四个概览数）→ **分类导航**（全部 / 银行权益 / 平台任务 / 政策福利，带计数，切换时渠道 chips 随之重建）→ 截止窗口（当日 / 3 天 / 7 天 / 12 月内，按打开当天动态计算）/ 档位 / 渠道 / 权益类型 / 频次组合过滤；方案包一键套用（纯白嫖 / 话费党 / 早八人 / 临期抢救）；关键字搜索与三种排序。卡片带档位色条、分组图标（内联 SVG）、倒计时徽标、金额高亮。
-2. **过期项自动隐藏**：`deadline_day < 当天` 的条目默认不进列表与统计，顶部提示条显示「已自动隐藏 N 条已截止条目」，可点「显示」灰显回看（排在列表末尾）。所有计数（Hero / 统计栏 / 分类计数 / 命中数）均基于可见集。
-3. **临期订阅**：保存「渠道 × 档位 × 提前天数 × 关键词」规则到云端订阅表，实时显示每条订阅的临期命中数，可一键套用筛选；匿名打开先存浏览器本地草稿（`wool_sub_draft`），登录后可保存到云端。
-4. **问零花（自然语言）**：本地语义解析（分类词 / 渠道别名 / 档位词 / 时间窗 / 权益关键词）直接套筛选；「Agent 深挖」经 `workbench.launchWorkBuddy` 唤起 WorkBuddy Agent 查询云端库。
-5. **每日自动刷新**：早班情报简报 → 解析 → 分级 → 去重 → 增量入库；页面经 `db.onUpdated` 自动重载。
+1. **票券票根 UI（v4，2026-12-16 上线，发布版本 13）**：暖米纸底 `.stage`（≤480px 移动舞台）；顶部「零花 · 券包」+ 副标题「今天 N 张可薅 · 已收起 M 张过期」+ 订阅铃铛（有订阅亮红点）/ 问零花气泡按钮 + 搜索框；横向筹码（全部 / 零成本 / 待核实 / 可回收 / 7天内 / 长期，可多选组合，0 计数自动隐藏；NL 带入的今天/3天/本月/渠道以可点掉的活动筹码展示）+ 右侧排序按钮（⇅ 紧急→渠道→名称）；每张券 = 左侧票根大金额（按档位着色，金额取自 amount 或从标题提取，缺则「随机/红包|立减金」）+ 齿孔 + 右侧标题/标签/截止信息 + **仅 7 天内与已过期盖邮戳**；点券展开详情（描述、金额、门槛、入口、地区、来源·快照、编号 + 「去官方入口」= 复制入口文案并 toast / 「设为提醒」= 按该券截止日写订阅表）；已过期内容收进「过期抽屉」底部弹层（灰显、无操作按钮）；底部 4 Tab（全部 / 银行 / 平台 / 政策）切分类并重算筹码；空态带「清空筛选」；页脚保留口径/来源/免责说明与快照计数。
+2. **过期项自动隐藏**：`deadline_day < 当天` 的条目默认不进列表与筹码计数，顶部抽屉行显示「过期的 N 张券已收进抽屉」，点开弹层回看。所有计数均基于可见集。
+3. **临期订阅**：底部弹层保存「渠道（可多选）× 档位（可多选）× 提前天数 × 关键词」到云端订阅表；「我的订阅」实时显示每条规则的临期命中数，可一键套用（回填渠道/档位/关键词并关面板）或删除。未登录浏览时条件自动存为本地草稿（`wool_sub_draft`）；写云端（保存订阅 / 设为提醒 / 删除）走平台登录：匿名点击会由 SDK 跳转 WorkBuddy 登录页，登录后回到本页重试。
+4. **问零花（自然语言）**：底部弹层，快捷问（工行 7 天内 / 政策 白嫖 / 平台任务 零成本 / 公积金 / 今天到期的）+ 手输/回车；本地解析（分类 / 渠道别名 / 主题词 / 档位 / 时间窗 / 权益关键词）直接套 Tab+筹码+渠道+关键词并回答「理解：… 命中 N 张」；政策主题（个税/公积金/医保/国补等）显示为「主题·xxx」筹码；「Agent 深挖」经 `workbench.launchWorkBuddy` 唤起 WorkBuddy Agent 查询云端库。
+5. **每日自动刷新**：早班情报简报 → 解析 → 分级 → 去重 → 增量入库；页面经 `db.onUpdated` 自动重载（防抖 800ms，不重复绑定事件）。
+6. **加载/错误态**：骨架屏三张票券占位 + 错误卡片带「重试」按钮；数据未到时不出空态。
 
 ## 仓库结构
 
 | 文件 | 说明 |
 | --- | --- |
-| `frontend/index.html` | 前端源码（当前发布版本 v9）。单文件，无构建依赖 |
+| `frontend/index.html` | 前端源码（v4 票券票根版，2026-12-16 发布为 version 13）。单文件，无构建依赖；数据经 `window.__SMART_PAGE__.database` 实时读云端，本地无内嵌数据 |
+| `apply_edit.py` | 把 `frontend/index.html` 的 style/body/script 注入平台编辑副本并保留 `data-page-node-id` 骨架标签（`prepare_page_edit` 后用） |
 | `daily_refresh.py` | 每日增量刷新管道（线报酷简报 → 银行权益组入库） |
 | `seed_new_categories.py` | 新分类种子入库（平台任务 app 20 条 + 政策福利 policy 16 条，2026-12-16 首批，可重复 dry-run） |
 | `parse_seed.py` / `make_batches.py` / `batch_*.json` / `spec.json` | 首版种子数据从源 Markdown 结构化并批量灌入云端库的一次性工具链 |
@@ -30,7 +32,9 @@
 | 活动库 | `PgNNNketlexgRfDNazmTnP`（字段见 `spec.json`；2026-12-16 新增 `group` 文本列：`bank`/`app`/`policy`，缺省按 bank 处理，存量免迁移） |
 | 临期订阅表 | `baV9jPtoA8iJs1zybS0hMR`（字段 sid/bank/tier/days_ahead(number)/keyword/created/active(number)） |
 
-前端通过页面注入的 Database SDK（`window.__SMART_PAGE__.database`）经 RPC 访问；匿名可读，写操作需登录态。
+前端通过页面注入的 Database SDK（`window.__SMART_PAGE__.database`）经 RPC 访问；匿名可读；写操作（`addRecord`/`deleteRecord`）在匿名态下由平台 SDK 直接跳转 WorkBuddy 登录页（`redirect_uri` 登录后回到本页），并非返回 401，代码里仍保留 `.catch` 兜底。
+
+票根金额取值 `stubOf()`（`frontend/index.html`）：先查 `STUB_OV` 覆盖字典（16 条政策 + 22 条早期 app/银行种子）→ `amount` 含数字直接用 → 常规规则从标题/描述提取「N-M元 / N元 / N积分」→ 余下显示「随机 + 红包|立减金」。与原型期 402 条票根 100% 一致。
 
 ## daily_refresh.py
 
@@ -86,4 +90,6 @@ python3 seed_new_categories.py --snapshot 2026-12-16             # 去重 → �
 
 ## 发布链路（备忘）
 
-workbuddy.link 外壳 → 跨域 iframe（workbuddy-space-static.codebuddy.work）→ inject.js 仅在 iframe 内生效 + 父域白名单校验 → 父壳按 database/workbench/scroll 等 kind 经 postMessage 注入 SDK。页面编辑流程：`prepare_page_edit.py` → 改 work-dir 产物 → `finalize_page_edit.py`（lint + SDK 边界检查）提交 → `workbench_publish.py` 重新发布（publishVersion 不随编辑自动前进）。
+workbuddy.link 外壳 → 跨域 iframe（workbuddy-space-static.codebuddy.work）→ inject.js 仅在 iframe 内生效 + 父域白名单校验 → 父壳按 database/workbench/scroll 等 kind 经 postMessage 注入 SDK。页面编辑流程：`prepare_page_edit.py` → 改 work-dir 产物（本仓库用 `python3 apply_edit.py editN`）→ `finalize_page_edit.py --check-only`（lint + SDK 边界检查）→ 去掉 `--check-only` 正式提交（注意 `--message` 必填，输出 `KS_PAGE_COMMIT`）→ `workbench_publish.py --action publish`。publishVersion 不随编辑自动前进；每次发布后静态资源换新随机路径（外壳页 `publishVersion` 同步），旧路径缓存不影响新访问。
+
+线上验证（CDP）：`/json/new` 只建 about:blank，需自己 `Page.navigate`；必须按内容探测（如 `!!document.getElementById('chipRow')`）挑出当前版本的内嵌页 iframe，不能按 URL 串匹配（可能残留旧版 iframe）。顶层页截图：在新 page target 里先设 `Emulation.setDeviceMetricsOverride(430×932/2400, mobile)` 再等 2–3 秒截图（在已加载页上改视口或重载后截易得白屏）；iframe 自身 target 不支持 `Page.captureScreenshot`。

@@ -1,0 +1,9 @@
+# 页面编辑事务工作副本（平台注入 data-page-node-id 标注的中间产物，可从平台随时重新下载）
+edit*/
+# 空目录占位
+private/
+verify/
+# Python / 系统杂项
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,0 +1,28 @@
+{
+  "title": "零花 · 羊毛筛选台",
+  "frontend": "/Users/lr/project9/.workbuddy/build/wool-app/frontend",
+  "entities": [{
+    "key": "activities",
+    "title": "零花活动库",
+    "properties": {
+      "id": {"text": ""},
+      "bank": {"text": ""},
+      "name": {"text": ""},
+      "welfare": {"text": ""},
+      "grade": {"text": ""},
+      "tier": {"text": ""},
+      "threshold": {"text": ""},
+      "amount": {"text": ""},
+      "freq": {"text": ""},
+      "slot": {"text": ""},
+      "deadline": {"text": ""},
+      "deadline_day": {"number": {"decimalPlaces": 0, "useSeparate": false}},
+      "status": {"text": ""},
+      "src": {"text": ""},
+      "region": {"text": ""},
+      "desc": {"text": ""},
+      "entry": {"text": ""},
+      "snapshot": {"text": ""}
+    }
+  }]
+}

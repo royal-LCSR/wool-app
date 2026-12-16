@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零花 · 羊毛筛选台</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #e5e7eb; --ink: #1f2328; --sub: #6b7280;
+    --accent: #b4232a; --accent-soft: #fdecec;
+    --tier-sure: #067647; --tier-sure-bg: #ecfdf3;
+    --tier-pend: #b54708; --tier-pend-bg: #fffaeb;
+    --tier-recy: #175cd3; --tier-recy-bg: #eff8ff;
+    --chip: #f2f4f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.65 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 60px; }
+  header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 2px 12px; }
+  header.top h1 { font-size: 20px; font-weight: 600; letter-spacing: .5px; }
+  header.top h1 small { font-size: 12px; color: var(--sub); font-weight: 400; margin-left: 8px; }
+  .snapshot { font-size: 12px; color: var(--sub); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; }
+  .stat b { display: block; font-size: 20px; font-weight: 600; }
+  .stat span { font-size: 12px; color: var(--sub); }
+  .stat.hot b { color: var(--accent); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .panel h2 { font-size: 13px; font-weight: 600; color: var(--sub); margin-bottom: 8px; }
+  .panel h2 .hint { font-weight: 400; font-size: 11.5px; margin-left: 6px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preset { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; user-select: none; }
+  .preset:active { transform: scale(.97); }
+  .preset.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 12px; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg button.hot.on { background: var(--accent); border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--ink); cursor: pointer; user-select: none; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip.tier-sure.on { background: var(--tier-sure); border-color: var(--tier-sure); }
+  .chip.tier-pend.on { background: var(--tier-pend); border-color: var(--tier-pend); }
+  .chip.tier-recy.on { background: var(--tier-recy); border-color: var(--tier-recy); }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .row input[type="search"] { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; background: #fff; }
+  .row select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; background: #fff; color: var(--ink); }
+  .count { font-size: 12.5px; color: var(--sub); }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .card .t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card .name { font-weight: 600; font-size: 14.5px; }
+  .badge { font-size: 11px; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+  .badge.sure { color: var(--tier-sure); background: var(--tier-sure-bg); }
+  .badge.pend { color: var(--tier-pend); background: var(--tier-pend-bg); }
+  .badge.recy { color: var(--tier-recy); background: var(--tier-recy-bg); }
+  .badge.urgent { color: #fff; background: var(--accent); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 11.5px; color: var(--sub); background: var(--chip); border-radius: 6px; padding: 2px 8px; }
+  .tag.money { color: var(--accent); font-weight: 600; }
+  .desc { margin-top: 8px; font-size: 12.5px; color: #41474d; }
+  .entry { margin-top: 4px; font-size: 12px; color: var(--sub); word-break: break-all; }
+  .empty, .loading, .err { text-align: center; color: var(--sub); padding: 40px 0; font-size: 13px; }
+  .err { color: var(--accent); }
+  .subs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .sub-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
+  .sub-row .info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .sub-row .urgent { font-size: 11.5px; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .sub-row .none { font-size: 11.5px; color: var(--sub); }
+  .sub-row .ops { display: flex; gap: 6px; }
+  .sub-row .ops button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .sub-row .ops button.apply { color: var(--accent); border-color: var(--accent); }
+  .sub-empty { font-size: 12.5px; color: var(--sub); padding: 6px 0 10px; }
+  .sub-status { font-size: 12px; color: var(--sub); margin-top: 8px; min-height: 18px; }
+  .sub-status.ok { color: var(--tier-sure); }
+  .sub-status.bad { color: var(--accent); }
+  .sub-form-label { font-size: 12px; color: var(--sub); margin: 10px 0 6px; }
+  .nlbtn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .nlbtn.ghost { background: #fff; color: var(--accent); }
+  .nl-answer { margin-top: 10px; font-size: 12.5px; line-height: 1.7; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 8px 12px; color: #41474d; }
+  .nl-answer.miss { border-left-color: var(--line); background: var(--chip); }
+  footer.note { margin-top: 18px; font-size: 11.5px; color: var(--sub); line-height: 1.8; border-top: 1px dashed var(--line); padding-top: 12px; }
+  @media (max-width: 560px) {
+    header.top h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>零花 · 羊毛筛选台<small>不额外花钱就能拿的银行权益</small></h1>
+    <div class="snapshot" id="snapshot" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">数据快照：加载中…</div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="总体统计">
+    <div class="stat"><b id="st-total" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>总条目</span></div>
+    <div class="stat"><b id="st-sure" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>确认零成本</span></div>
+    <div class="stat"><b id="st-pend" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>待核实</span></div>
+    <div class="stat"><b id="st-recy" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>可回收</span></div>
+    <div class="stat hot"><b id="st-urgent" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>今日截止</span></div>
+  </section>
+
+  <div class="panel">
+    <h2>方案包（一键套用规则组合）</h2>
+    <div class="presets" id="presets">
+      <button class="preset" data-preset="white">纯白嫖</button>
+      <button class="preset" data-preset="phone">话费党</button>
+      <button class="preset" data-preset="early">早八人</button>
+      <button class="preset" data-preset="rescue">临期抢救</button>
+      <button class="preset" data-preset="reset">重置全部</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>截止窗口<span class="hint">按打开当天计算</span></h2>
+    <div class="seg" id="deadlineSeg">
+      <button data-dl="all" class="on">全部</button>
+      <button data-dl="today" class="hot">当日截止</button>
+      <button data-dl="3d" class="hot">3 天内</button>
+      <button data-dl="7d" class="hot">7 天内</button>
+      <button data-dl="month">12 月内</button>
+      <button data-dl="none">未标注</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>档位</h2>
+    <div class="chips" id="tierChips">
+      <button class="chip tier-sure" data-tier="sure">确认零成本</button>
+      <button class="chip tier-pend" data-tier="pend">待核实</button>
+      <button class="chip tier-recy" data-tier="recy">可回收等价物</button>
+    </div>
+    <h2 style="margin-top:12px">银行 / 渠道</h2>
+    <div class="chips" id="bankChips"></div>
+    <h2 style="margin-top:12px">权益类型</h2>
+    <div class="chips" id="welfareChips"></div>
+    <h2 style="margin-top:12px">频次</h2>
+    <div class="chips" id="freqChips"></div>
+  </div>
+
+  <div class="panel">
+    <h2>临期订阅<span class="hint">保存筛选规则，每日刷新时自动评估临期项</span></h2>
+    <div class="subs" id="subsBox"></div>
+    <div class="sub-empty" id="subsEmpty">还没有订阅——选好条件后点「保存订阅」；每日自动刷新会按提前天数评估临期项并邮件提醒。</div>
+    <div class="sub-form-label">银行 / 渠道（可多选）</div>
+    <div class="chips" id="subBankChips"></div>
+    <div class="sub-form-label">档位（可多选）</div>
+    <div class="chips" id="subTierChips">
+      <button class="chip tier-sure" data-tier="sure">确认零成本</button>
+      <button class="chip tier-pend" data-tier="pend">待核实</button>
+      <button class="chip tier-recy" data-tier="recy">可回收等价物</button>
+    </div>
+    <div class="sub-form-label">提前天数</div>
+    <div class="seg" id="subDaysSeg">
+      <button data-days="1">提前 1 天</button>
+      <button data-days="3" class="on">提前 3 天</button>
+      <button data-days="7">提前 7 天</button>
+    </div>
+    <div class="row">
+      <input type="search" id="subKw" placeholder="关键词（可选），如：立减金、话费、答题">
+      <button class="preset" id="subSaveBtn">保存订阅</button>
+    </div>
+    <div class="sub-status" id="subStatus"></div>
+  </div>
+
+  <div class="panel">
+    <h2>问零花<span class="hint">自然语言查羊毛，本地解析秒回；复杂问题可唤起 Agent 深挖</span></h2>
+    <div class="row">
+      <input type="search" id="nlInput" placeholder="例如：工行 7 天内到期的立减金；招行有什么白嫖？">
+      <button class="nlbtn" id="nlAskBtn">问零花</button>
+      <button class="nlbtn ghost" id="nlAiBtn">Agent 深挖</button>
+    </div>
+    <div class="nl-answer" id="nlAnswer" hidden></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <input type="search" id="kw" placeholder="搜索活动名 / 玩法 / 入口关键词，如：立减金、话费、答题">
+      <select id="sort">
+        <option value="urgency">排序：截止紧急优先</option>
+        <option value="bank">排序：按银行</option>
+        <option value="name">排序：按名称</option>
+      </select>
+      <span class="count" id="count" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP"></span>
+    </div>
+  </div>
+
+  <main class="list" id="list"></main>
+  <div class="loading" id="loading">正在从云端活动库加载…</div>
+  <div class="err" id="err" hidden></div>
+
+  <footer class="note">
+    <div>口径：唯一排序键是「拿到这张券你自己要掏多少钱」——掏 0 元（或话费/缴费这类刚性支出）才算零成本。待核实档=线报未写门槛；可回收档=话费/油卡/电商卡/乘车券。</div>
+    <div>数据为公开线报的二次汇总快照，银行活动以官方页面为准；本工具不代扣费、不碰账号凭证，入口一律跳转官方 APP。银行归属与地区为关键词推断，与原帖语境可能有出入；待核实档系归一化标题，单银行超 28 条的长尾在源清单中截断。</div>
+    <div>采集管线：线报酷三源（日更主帖 / 点档速览 / 实时散帖）→ 解析去重 → v4 分级 → 每日自动增量刷新 → 入库。「今日截止 / N 天内」按打开当天计算。</div>
+    <div>临期订阅：匿名打开可查看与保存草稿（本地缓存），保存到云端需登录态；每日刷新时会按订阅规则评估临期项。问零花：本地解析直接套筛选，「Agent 深挖」唤起 WorkBuddy 查询云端库。</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var db = window.__SMART_PAGE__ && window.__SMART_PAGE__.database;
+  var errBox = document.getElementById('err');
+  var listBox = document.getElementById('list');
+  var loadingBox = document.getElementById('loading');
+
+  function fail(msg) {
+    loadingBox.hidden = true;
+    errBox.hidden = false;
+    errBox.textContent = msg;
+  }
+  if (!db) {
+    fail('当前环境未接入数据库，请在 WorkBuddy 资料库中打开本页面。');
+    return;
+  }
+  var DATABASE_ID = "PgNNNketlexgRfDNazmTnP";
+  var SUB_DB_ID = "baV9jPtoA8iJs1zybS0hMR";
+  var TODAY = new Date().getDate();
+
+  var ALL = [];
+  var SUBS = [];
+  var reloading = false;
+  var state = { tiers: [], dl: 'all', banks: [], welfares: [], freqs: [], kw: '', sort: 'urgency' };
+  var subState = { banks: [], tiers: [], days: 3, kw: '' };
+  var BANK_ORDER = ['工行','建行','农行','中行','交行','邮储','招行','平安','兴业','中信','浦发','民生','光大','华夏','广发','上海银行','浙商','移动','电信','联通','云闪付','其他'];
+
+  function esc(s) { return String(s == null ? '' : s); }
+  function msgOf(e) { return (e && (e.message || e.error && e.error.message)) || '未知错误'; }
+  function byLenDesc(a, b) { return b.length - a.length; }
+
+  function mark(el, dbId) {
+    try {
+      el.setAttribute('data-sp-bindable', 'database');
+      el.setAttribute('data-sp-database-id', dbId || DATABASE_ID);
+    } catch (e) {}
+    return el;
+  }
+
+  function bankSort(a, b) {
+    var ia = BANK_ORDER.indexOf(a), ib = BANK_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  }
+
+  function loadAll(startCursor, acc, guard) {
+    acc = acc || []; guard = guard || 0;
+    if (guard > 20) { finishLoad(acc); return; }
+    db.query({
+      databaseId: DATABASE_ID,
+      fields: ['id','bank','name','welfare','grade','tier','threshold','amount','freq','slot','deadline','deadline_day','status','src','region','desc','entry','snapshot'],
+      sorts: [{ property: 'id', direction: 'ascending' }],
+      pageSize: 200,
+      startCursor: startCursor
+    }).then(function (r) {
+      acc = acc.concat(r.results || []);
+      var next = r.nextCursor;
+      if (r.hasMore && next && next !== startCursor && (r.results || []).length) {
+        loadAll(next, acc, guard + 1);
+      } else {
+        finishLoad(acc);
+      }
+    }).catch(function (e) {
+      fail('数据加载失败：' + msgOf(e) + '，请刷新重试。');
+    });
+  }
+
+  function finishLoad(rows) {
+    ALL = rows;
+    loadingBox.hidden = true;
+    var snap = '';
+    for (var i = 0; i < rows.length; i++) { if (rows[i].snapshot && rows[i].snapshot > snap) snap = rows[i].snapshot; }
+    document.getElementById('snapshot').textContent = '数据快照：' + (snap || '未知') + ' · 共 ' + rows.length + ' 条';
+    mark(document.getElementById('snapshot'));
+    document.getElementById('st-total').textContent = rows.length;
+    mark(document.getElementById('st-total'));
+    document.getElementById('st-sure').textContent = rows.filter(function (r) { return r.tier === 'sure'; }).length;
+    mark(document.getElementById('st-sure'));
+    document.getElementById('st-pend').textContent = rows.filter(function (r) { return r.tier === 'pend'; }).length;
+    mark(document.getElementById('st-pend'));
+    document.getElementById('st-recy').textContent = rows.filter(function (r) { return r.tier === 'recy'; }).length;
+    mark(document.getElementById('st-recy'));
+    document.getElementById('st-urgent').textContent = rows.filter(function (r) { return r.deadline_day === TODAY; }).length;
+    mark(document.getElementById('st-urgent'));
+    buildChips();
+    buildSubBankChips();
+    render();
+    loadSubs();
+  }
+
+  function uniq(field) {
+    var seen = {}, out = [];
+    ALL.forEach(function (r) { var v = r[field]; if (v && !seen[v]) { seen[v] = 1; out.push(v); } });
+    return out;
+  }
+
+  function chipBtn(cls, label, val, box, groupKey, clickFn) {
+    var b = document.createElement('button');
+    b.className = cls;
+    b.textContent = label;
+    b.setAttribute('data-val', val);
+    b.addEventListener('click', function () { clickFn(val, b, groupKey); });
+    box.appendChild(b);
+    return b;
+  }
+
+  function buildChips() {
+    var banks = uniq('bank').sort(bankSort);
+    var bw = document.getElementById('bankChips');
+    bw.textContent = '';
+    banks.forEach(function (b) { chipBtn('chip', b, b, bw, 'banks', toggleChip); });
+    var wf = uniq('welfare').sort();
+    var ww = document.getElementById('welfareChips');
+    ww.textContent = '';
+    wf.forEach(function (w) { chipBtn('chip', w, w, ww, 'welfares', toggleChip); });
+    var fq = ['每日', '每周', '每月', '一次性', '未标注'];
+    var fqBox = document.getElementById('freqChips');
+    fqBox.textContent = '';
+    fq.forEach(function (f) { chipBtn('chip', f, f, fqBox, 'freqs', toggleChip); });
+    bindStaticUi();
+  }
+
+  var staticBound = false;
+  function bindStaticUi() {
+    if (staticBound) return; /* 静态控件只绑一次：onUpdated 重载时会再次调用 buildChips，重复绑定会让档位 chip 单击触发两次 toggle 而失灵 */
+    staticBound = true;
+    document.getElementById('tierChips').querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () { toggleChip(c.getAttribute('data-tier'), c, 'tiers'); });
+    });
+    document.getElementById('deadlineSeg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('deadlineSeg').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        state.dl = b.getAttribute('data-dl');
+        clearPresets();
+        render();
+      });
+    });
+    document.getElementById('presets').querySelectorAll('.preset').forEach(function (p) {
+      p.addEventListener('click', function () { applyPreset(p.getAttribute('data-preset'), p); });
+    });
+    document.getElementById('kw').addEventListener('input', function (e) { state.kw = e.target.value.trim(); clearPresets(); render(); });
+    document.getElementById('sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
+    document.getElementById('nlAskBtn').addEventListener('click', runNL);
+    document.getElementById('nlAiBtn').addEventListener('click', askAI);
+    document.getElementById('nlInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') runNL(); });
+  }
+
+  function toggleChip(val, btn, group) {
+    var arr = state[group];
+    var i = arr.indexOf(val);
+    if (i >= 0) { arr.splice(i, 1); btn.classList.remove('on'); }
+    else { arr.push(val); btn.classList.add('on'); }
+    clearPresets();
+    render();
+  }
+
+  function clearPresets() {
+    document.getElementById('presets').querySelectorAll('.preset').forEach(function (p) { p.classList.remove('on'); });
+  }
+
+  function syncChipsUI() {
+    ['tiers', 'banks', 'welfares', 'freqs'].forEach(function (g) {
+      document.querySelectorAll('.chip[data-val]').forEach(function (c) { c.classList.remove('on'); });
+    });
+    state.tiers.forEach(function (v) { var c = document.querySelector('#tierChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.banks.forEach(function (v) { var c = document.querySelector('#bankChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.welfares.forEach(function (v) { var c = document.querySelector('#welfareChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.freqs.forEach(function (v) { var c = document.querySelector('#freqChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    document.getElementById('kw').value = state.kw;
+    document.querySelectorAll('#deadlineSeg button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-dl') === state.dl);
+    });
+  }
+
+  function applyPreset(name, btn) {
+    state.tiers = []; state.banks = []; state.welfares = []; state.freqs = []; state.kw = '';
+    if (name === 'white') { state.tiers = ['sure']; }
+    else if (name === 'phone') { state.tiers = ['recy']; state.welfares = ['话费']; }
+    else if (name === 'early') { state.dl = 'today'; state.freqs = ['每日']; }
+    else if (name === 'rescue') { state.dl = '3d'; state.tiers = ['sure', 'recy']; }
+    else if (name === 'reset') { state.dl = 'all'; }
+    syncChipsUI();
+    clearPresets();
+    if (name !== 'reset') btn.classList.add('on');
+    render();
+  }
+
+  function dlOk(r) {
+    var d = r.deadline_day;
+    if (state.dl === 'all') return true;
+    if (state.dl === 'none') return !d;
+    if (!d) return false;
+    if (state.dl === 'today') return d === TODAY;
+    if (state.dl === '3d') return d >= TODAY && d <= TODAY + 3;
+    if (state.dl === '7d') return d >= TODAY && d <= TODAY + 7;
+    if (state.dl === 'month') return d >= TODAY && d <= 31;
+    return true;
+  }
+
+  function filtered() {
+    var kw = state.kw.toLowerCase();
+    return ALL.filter(function (r) {
+      if (state.tiers.length && state.tiers.indexOf(r.tier) < 0) return false;
+      if (state.banks.length && state.banks.indexOf(r.bank) < 0) return false;
+      if (state.welfares.length && state.welfares.indexOf(r.welfare) < 0) return false;
+      if (state.freqs.length && state.freqs.indexOf(r.freq) < 0) return false;
+      if (!dlOk(r)) return false;
+      if (kw) {
+        var blob = (r.name + ' ' + r.desc + ' ' + r.entry + ' ' + r.threshold + ' ' + r.slot).toLowerCase();
+        if (blob.indexOf(kw) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function sortRows(rows) {
+    var s = state.sort;
+    return rows.sort(function (a, b) {
+      if (s === 'bank') {
+        var ia = BANK_ORDER.indexOf(a.bank), ib = BANK_ORDER.indexOf(b.bank);
+        var ka = ia < 0 ? 90 + a.bank.charCodeAt(0) : ia, kb = ib < 0 ? 90 + b.bank.charCodeAt(0) : ib;
+        if (ka !== kb) return ka - kb;
+        return (b.deadline_day || 0) - (a.deadline_day || 0);
+      }
+      if (s === 'name') { return a.name.localeCompare(b.name, 'zh'); }
+      var da = a.deadline_day || 99, db2 = b.deadline_day || 99;
+      if (da !== db2) return da - db2;
+      var ta = a.tier === 'sure' ? 0 : (a.tier === 'recy' ? 1 : 2), tb = b.tier === 'sure' ? 0 : (b.tier === 'recy' ? 1 : 2);
+      if (ta !== tb) return ta - tb;
+      return a.name.localeCompare(b.name, 'zh');
+    });
+  }
+
+  var TIER_LABEL = { sure: '确认零成本', pend: '待核实', recy: '可回收' };
+
+  function render() {
+    var rows = sortRows(filtered());
+    document.getElementById('count').textContent = '命中 ' + rows.length + ' / ' + ALL.length + ' 条';
+    mark(document.getElementById('count'));
+    listBox.textContent = '';
+    if (!rows.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '没有命中的条目——试着放宽截止窗口或清空几个筛选条件。';
+      listBox.appendChild(e);
+      return;
+    }
+    rows.forEach(function (r) {
+      var card = document.createElement('div');
+      card.className = 'card';
+
+      var t = document.createElement('div');
+      t.className = 't';
+      var nm = document.createElement('span');
+      nm.className = 'name';
+      nm.textContent = esc(r.name);
+      mark(nm);
+      t.appendChild(nm);
+      var bd = document.createElement('span');
+      bd.className = 'badge ' + (r.tier === 'sure' ? 'sure' : r.tier === 'pend' ? 'pend' : 'recy');
+      bd.textContent = TIER_LABEL[r.tier] || r.tier;
+      mark(bd);
+      t.appendChild(bd);
+      var d = r.deadline_day;
+      if (d === TODAY) {
+        var ug = document.createElement('span');
+        ug.className = 'badge urgent';
+        ug.textContent = '今日截止';
+        mark(ug);
+        t.appendChild(ug);
+      } else if (d > TODAY && d <= TODAY + 7) {
+        var u2 = document.createElement('span');
+        u2.className = 'badge urgent';
+        u2.textContent = (d - TODAY) + ' 天内截止';
+        mark(u2);
+        t.appendChild(u2);
+      }
+      card.appendChild(t);
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      [r.bank, r.welfare, r.amount, r.threshold, r.freq, r.slot, r.region ? '限' + r.region : '', r.src].forEach(function (v) {
+        if (!v) return;
+        var tg = document.createElement('span');
+        tg.className = 'tag' + (v === r.amount ? ' money' : '');
+        tg.textContent = esc(v);
+        mark(tg);
+        meta.appendChild(tg);
+      });
+      if (r.deadline) {
+        var dl = document.createElement('span');
+        dl.className = 'tag';
+        dl.textContent = '截止 ' + esc(r.deadline) + (r.status ? '（' + esc(r.status) + '）' : '');
+        mark(dl);
+        meta.appendChild(dl);
+      }
+      card.appendChild(meta);
+
+      if (r.desc) {
+        var dsc = document.createElement('div');
+        dsc.className = 'desc';
+        dsc.textContent = esc(r.desc);
+        mark(dsc);
+        card.appendChild(dsc);
+      }
+      if (r.entry) {
+        var en = document.createElement('div');
+        en.className = 'entry';
+        en.textContent = '入口：' + esc(r.entry);
+        mark(en);
+        card.appendChild(en);
+      }
+      listBox.appendChild(card);
+    });
+  }
+
+  /* ============ 临期订阅 ============ */
+
+  function buildSubBankChips() {
+    var bw = document.getElementById('subBankChips');
+    bw.textContent = '';
+    uniq('bank').sort(bankSort).forEach(function (b) { chipBtn('chip', b, b, bw, 'banks', toggleSubChip); });
+  }
+
+  function toggleSubChip(val, btn, group) {
+    var arr = subState[group];
+    var i = arr.indexOf(val);
+    if (i >= 0) { arr.splice(i, 1); btn.classList.remove('on'); }
+    else { arr.push(val); btn.classList.add('on'); }
+    saveDraft();
+  }
+
+  function saveDraft() {
+    try { localStorage.setItem('wool_sub_draft', JSON.stringify(subState)); } catch (e) {}
+  }
+
+  function restoreDraft() {
+    try {
+      var s = localStorage.getItem('wool_sub_draft');
+      if (!s) return;
+      var o = JSON.parse(s);
+      if (!o || typeof o !== 'object') return;
+      subState.banks = Array.isArray(o.banks) ? o.banks : [];
+      subState.tiers = Array.isArray(o.tiers) ? o.tiers : [];
+      subState.days = Number(o.days) || 3;
+      subState.kw = typeof o.kw === 'string' ? o.kw : '';
+    } catch (e) {}
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem('wool_sub_draft'); } catch (e) {}
+  }
+
+  function syncSubUI() {
+    document.querySelectorAll('#subBankChips .chip').forEach(function (c) {
+      c.classList.toggle('on', subState.banks.indexOf(c.getAttribute('data-val')) >= 0);
+    });
+    document.querySelectorAll('#subTierChips .chip').forEach(function (c) {
+      c.classList.toggle('on', subState.tiers.indexOf(c.getAttribute('data-tier')) >= 0);
+    });
+    document.querySelectorAll('#subDaysSeg button').forEach(function (b) {
+      b.classList.toggle('on', (Number(b.getAttribute('data-days')) || 3) === subState.days);
+    });
+    document.getElementById('subKw').value = subState.kw || '';
+  }
+
+  function subStatus(msg, kind) {
+    var el = document.getElementById('subStatus');
+    el.textContent = msg || '';
+    el.className = 'sub-status' + (kind ? ' ' + kind : '');
+  }
+
+  function saveSub() {
+    if (!subState.banks.length && !subState.tiers.length && !subState.kw) {
+      subStatus('请至少选择一家银行、一个档位，或填写关键词。', 'bad');
+      return;
+    }
+    var btn = document.getElementById('subSaveBtn');
+    btn.disabled = true;
+    var props = {
+      sid: { text: 'sub_' + Date.now() },
+      bank: { text: subState.banks.join(',') },
+      tier: { text: subState.tiers.join(',') },
+      days_ahead: { number: subState.days },
+      keyword: { text: subState.kw },
+      created: { text: new Date().toISOString().slice(0, 10) },
+      active: { number: 1 }
+    };
+    db.addRecord({ databaseId: SUB_DB_ID, properties: props }).then(function () {
+      subStatus('订阅已保存。每日自动刷新会按提前 ' + subState.days + ' 天评估临期项并邮件提醒。', 'ok');
+      subState = { banks: [], tiers: [], days: 3, kw: '' };
+      clearDraft();
+      syncSubUI();
+      loadSubs();
+    }).catch(function (e) {
+      var m = msgOf(e);
+      if (/not login|401|未登录/i.test(m)) {
+        subStatus('匿名打开不能写入云端，条件已存本地草稿——登录后打开本页点「保存订阅」即可。', 'bad');
+      } else {
+        subStatus('保存失败：' + m + '（条件已存本地草稿）', 'bad');
+      }
+      saveDraft();
+    }).then(function () { btn.disabled = false; });
+  }
+
+  function loadSubs() {
+    db.query({
+      databaseId: SUB_DB_ID,
+      fields: ['sid','bank','tier','days_ahead','keyword','created','active'],
+      pageSize: 100
+    }).then(function (r) {
+      SUBS = (r.results || []).filter(function (s) { return String(s.active == null ? '1' : s.active) !== '0'; });
+      renderSubs();
+    }).catch(function () { SUBS = []; renderSubs(); });
+  }
+
+  function subMatch(r, sub) {
+    var bs = String(sub.bank || '').split(',').filter(Boolean);
+    if (bs.length && bs.indexOf(r.bank) < 0) return false;
+    var ts = String(sub.tier || '').split(',').filter(Boolean);
+    if (ts.length && ts.indexOf(r.tier) < 0) return false;
+    var kw = String(sub.keyword || '').trim().toLowerCase();
+    if (kw) {
+      var blob = (r.name + ' ' + r.desc + ' ' + r.entry + ' ' + r.threshold + ' ' + r.slot).toLowerCase();
+      if (blob.indexOf(kw) < 0) return false;
+    }
+    var d = r.deadline_day;
+    if (!d) return false;
+    var da = Number(sub.days_ahead) || 3;
+    return d >= TODAY && d <= TODAY + da;
+  }
+
+  function subUrgentCount(sub) {
+    return ALL.filter(function (r) { return subMatch(r, sub); }).length;
+  }
+
+  function subLabel(sub) {
+    var parts = [];
+    var bs = String(sub.bank || '').split(',').filter(Boolean);
+    parts.push(bs.length ? bs.join(' / ') : '全部银行');
+    var ts = String(sub.tier || '').split(',').filter(Boolean);
+    if (ts.length) parts.push(ts.map(function (t) { return TIER_LABEL[t] || t; }).join(' / '));
+    if (sub.keyword) parts.push('「' + sub.keyword + '」');
+    parts.push('提前 ' + (Number(sub.days_ahead) || 3) + ' 天');
+    return parts.join(' · ');
+  }
+
+  function applySub(sub) {
+    state.banks = String(sub.bank || '').split(',').filter(Boolean);
+    state.tiers = String(sub.tier || '').split(',').filter(Boolean);
+    var da = Number(sub.days_ahead) || 3;
+    state.dl = da <= 1 ? 'today' : (da <= 3 ? '3d' : '7d');
+    state.kw = String(sub.keyword || '').trim();
+    state.welfares = [];
+    state.freqs = [];
+    syncChipsUI();
+    clearPresets();
+    render();
+    try { document.getElementById('list').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+
+  function delSub(sub) {
+    var id = sub.record_id || sub.id || sub.sid;
+    db.deleteRecord({ databaseId: SUB_DB_ID, recordId: id }).then(function () {
+      subStatus('已删除订阅。', 'ok');
+      loadSubs();
+    }).catch(function (e) {
+      subStatus('删除失败：' + msgOf(e) + '（需登录态）', 'bad');
+    });
+  }
+
+  function renderSubs() {
+    var box = document.getElementById('subsBox');
+    var empty = document.getElementById('subsEmpty');
+    box.textContent = '';
+    if (!SUBS.length) { empty.hidden = false; return; }
+    empty.hidden = true;
+    SUBS.forEach(function (sub) {
+      var row = document.createElement('div');
+      row.className = 'sub-row';
+      var info = document.createElement('div');
+      info.className = 'info';
+      var name = document.createElement('span');
+      name.textContent = subLabel(sub);
+      info.appendChild(name);
+      var n = subUrgentCount(sub);
+      var badge = document.createElement('span');
+      if (n > 0) {
+        badge.className = 'urgent';
+        badge.textContent = n + ' 条临期';
+      } else {
+        badge.className = 'none';
+        badge.textContent = '暂无临期';
+      }
+      info.appendChild(badge);
+      row.appendChild(info);
+      var ops = document.createElement('div');
+      ops.className = 'ops';
+      var ap = document.createElement('button');
+      ap.className = 'apply';
+      ap.textContent = '套用筛选';
+      ap.addEventListener('click', function () { applySub(sub); });
+      ops.appendChild(ap);
+      var del = document.createElement('button');
+      del.textContent = '删除';
+      del.addEventListener('click', function () { delSub(sub); });
+      ops.appendChild(del);
+      row.appendChild(ops);
+      box.appendChild(row);
+    });
+  }
+
+  function initSubForm() {
+    document.getElementById('subTierChips').querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () { toggleSubChip(c.getAttribute('data-tier'), c, 'tiers'); });
+    });
+    document.getElementById('subDaysSeg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('subDaysSeg').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        subState.days = Number(b.getAttribute('data-days')) || 3;
+        saveDraft();
+      });
+    });
+    document.getElementById('subKw').addEventListener('input', function (e) {
+      subState.kw = e.target.value.trim();
+      saveDraft();
+    });
+    document.getElementById('subSaveBtn').addEventListener('click', saveSub);
+  }
+
+  /* ============ 问零花（自然语言） ============ */
+
+  var BANK_ALIAS = {
+    '工商银行': '工行', '工银': '工行', '工商': '工行', '工行': '工行',
+    '建设银行': '建行', '建设': '建行', '建行': '建行',
+    '农业银行': '农行', '农业': '农行', '农行': '农行',
+    '中国银行': '中行', '中行': '中行',
+    '交通银行': '交行', '交通': '交行', '交行': '交行',
+    '邮储银行': '邮储', '邮政储蓄': '邮储', '邮政': '邮储', '邮储': '邮储',
+    '招商银行': '招行', '招商': '招行', '招行': '招行',
+    '平安银行': '平安', '平安': '平安',
+    '兴业银行': '兴业', '兴业': '兴业',
+    '中信银行': '中信', '中信': '中信',
+    '浦发银行': '浦发', '浦发': '浦发',
+    '民生银行': '民生', '民生': '民生',
+    '光大银行': '光大', '光大': '光大',
+    '华夏银行': '华夏', '华夏': '华夏',
+    '广发银行': '广发', '广发': '广发',
+    '上海银行': '上海银行', '上海': '上海银行', '沪': '上海银行',
+    '浙商银行': '浙商', '浙商': '浙商',
+    '中国移动': '移动', '移动': '移动',
+    '中国电信': '电信', '天翼': '电信', '电信': '电信',
+    '中国联通': '联通', '联通': '联通',
+    '云闪付': '云闪付', '银联': '云闪付'
+  };
+  var TIER_WORDS = [
+    ['白嫖', 'sure'], ['零成本', 'sure'], ['稳的', 'sure'],
+    ['待核实', 'pend'], ['待确认', 'pend'], ['没写门槛', 'pend'],
+    ['可回收', 'recy'], ['等价物', 'recy'], ['回收', 'recy']
+  ];
+  var TIME_WORDS = [
+    ['今天', 'today'], ['今日', 'today'], ['当天', 'today'],
+    ['三天内', '3d'], ['三天', '3d'], ['3天', '3d'],
+    ['七天内', '7d'], ['七天', '7d'], ['7天', '7d'], ['一周', '7d'],
+    ['这个月', 'month'], ['本月', 'month'], ['月内', 'month'], ['12月', 'month']
+  ];
+  var KW_WORDS = ['立减金', '立减', '支付券', '话费', '红包', '积分', '刷卡金', '优惠券', '返现', '消费券', '京东', '答题', '缴费', '视频会员', '会员', '乘车', '油卡', '电商卡', '微信', '支付宝', '云闪付', '碰一碰', '超市', '加油', '养老', '医保', '社保', '金币', '里程', '现金', '抽奖', '签约', '开通', '打卡'];
+  var DL_LABEL = { today: '当日截止', '3d': '3 天内', '7d': '7 天内', month: '12 月内' };
+
+  function eat(rest, word) { return rest.split(word).join('，'); }
+
+  function nlParse(raw) {
+    var q = String(raw || '').replace(/\s+/g, '');
+    var banks = [], tiers = [], dl = '', kwParts = [];
+    var rest = q;
+    Object.keys(BANK_ALIAS).sort(byLenDesc).forEach(function (k) {
+      if (rest.indexOf(k) >= 0) {
+        var v = BANK_ALIAS[k];
+        if (banks.indexOf(v) < 0) banks.push(v);
+        rest = eat(rest, k);
+      }
+    });
+    TIER_WORDS.slice().sort(function (a, b) { return byLenDesc(a[0], b[0]); }).forEach(function (p) {
+      if (rest.indexOf(p[0]) >= 0) {
+        if (tiers.indexOf(p[1]) < 0) tiers.push(p[1]);
+        rest = eat(rest, p[0]);
+      }
+    });
+    TIME_WORDS.slice().sort(function (a, b) { return byLenDesc(a[0], b[0]); }).forEach(function (p) {
+      if (!dl && rest.indexOf(p[0]) >= 0) {
+        dl = p[1];
+        rest = eat(rest, p[0]);
+      }
+    });
+    KW_WORDS.slice().sort(byLenDesc).forEach(function (w) {
+      if (rest.indexOf(w) >= 0 && kwParts.indexOf(w) < 0) {
+        kwParts.push(w);
+        rest = eat(rest, w);
+      }
+    });
+    var kw = kwParts.join(' ');
+    if (!kw) {
+      var residual = rest.replace(/[，。！？、,.!?~～:：;；"'“」『]/g, '');
+      residual = residual.replace(/(的|吗|呢|吧|啊|有没有|是要|想要|想看|查一下|查查|查询|看看|看看|有啥|有什么)+$/g, '');
+      if (residual.length >= 2) kw = residual.slice(0, 16);
+    }
+    var summaryParts = [];
+    if (banks.length) summaryParts.push('银行=' + banks.join('/'));
+    if (tiers.length) summaryParts.push('档位=' + tiers.map(function (t) { return TIER_LABEL[t] || t; }).join('/'));
+    if (dl) summaryParts.push('窗口=' + DL_LABEL[dl]);
+    if (kw) summaryParts.push('关键词=' + kw);
+    return { banks: banks, tiers: tiers, dl: dl, kw: kw, summary: summaryParts.join('，') };
+  }
+
+  function nlShow(msg, ok) {
+    var el = document.getElementById('nlAnswer');
+    el.textContent = msg;
+    el.className = 'nl-answer' + (ok ? '' : ' miss');
+    el.hidden = false;
+  }
+
+  function runNL() {
+    var raw = document.getElementById('nlInput').value;
+    if (!raw.trim()) { nlShow('先输入问题，例如「工行 7 天内到期的立减金」。', false); return; }
+    var p = nlParse(raw);
+    state.tiers = p.tiers;
+    state.banks = p.banks;
+    state.dl = p.dl || 'all';
+    state.kw = p.kw;
+    state.welfares = [];
+    state.freqs = [];
+    syncChipsUI();
+    clearPresets();
+    render();
+    var n = filtered().length;
+    nlShow('理解：' + (p.summary || '未识别到具体条件，已展示全部') + '。命中 ' + n + ' 条，已套用筛选，结果见下方列表。', n > 0);
+  }
+
+  function askAI() {
+    var raw = document.getElementById('nlInput').value.trim();
+    if (!raw) { nlShow('先输入问题再唤起 Agent。', false); return; }
+    var wb = window.__SMART_PAGE__ && window.__SMART_PAGE__.workbench;
+    var prompt = '羊毛库查询：' + raw +
+      '。活动库 databaseId=PgNNNketlexgRfDNazmTnP（银行羊毛条目，字段：bank/name/welfare/grade/tier/threshold/amount/freq/slot/deadline/deadline_day/status/src/region/desc/entry/snapshot；tier 取值 sure=确认零成本 / pend=待核实 / recy=可回收等价物）。请查询云端库后汇总命中条目，标注截止时间与入口；只报库里真实存在的活动，不要编造。';
+    if (wb && typeof wb.launchWorkBuddy === 'function') {
+      wb.launchWorkBuddy({ prompt: prompt }).then(function () {
+        nlShow('已唤起 WorkBuddy Agent 深挖「' + raw + '」，请在对话中查看它的查询结果。', true);
+      }).catch(function () {
+        nlShow('唤起 Agent 失败，可把问题直接发到对话里让我查库。', false);
+      });
+    } else {
+      nlShow('当前环境不支持唤起 Agent（需在 WorkBuddy 内打开本页）；本地解析仍可直接用。', false);
+    }
+  }
+
+  /* ============ 启动 ============ */
+
+  restoreDraft();
+  initSubForm();
+  syncSubUI();
+
+  if (typeof db.onUpdated === 'function') {
+    db.onUpdated(function () {
+      if (reloading) return;
+      reloading = true;
+      setTimeout(function () {
+        reloading = false;
+        loadAll(undefined, [], 0);
+      }, 800);
+    });
+  }
+
+  db.getSchema({ databaseId: DATABASE_ID }).then(function () {
+    loadAll(undefined, [], 0);
+  }).catch(function () {
+    loadAll(undefined, [], 0);
+  });
+})();
+</script>
+</body>
+</html>

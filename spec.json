@@ -22,7 +22,8 @@
       "region": {"text": ""},
       "desc": {"text": ""},
       "entry": {"text": ""},
-      "snapshot": {"text": ""}
+      "snapshot": {"text": ""},
+      "group": {"text": ""}
     }
   }]
 }

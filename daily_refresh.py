@@ -23,6 +23,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import entry_extract as ee  # noqa: E402
+
 # 路径均可由环境变量覆盖（默认值与本机现行部署一致，已建自动化无需改动）：
 #   WOOL_APP_BASE       本仓库根目录（activities.jsonl 所在处）
 #   WOOL_BRIEF_DIR      情报简报所在目录（零花-每日情报合并简报-*.md / 零花-情报简报-*.md）
@@ -330,6 +333,10 @@ def build_record(item, date, seq):
     tier, grade = tier_grade
     link_m = re.search(r"https?://\S+", block)
     entry = link_m.group(0).rstrip("）)") if link_m else ""
+    # 入口清洗：去掉「（X月X日截止）」后缀；只有渠道名的占位入口（微信小程序）不算入口
+    entry = ee.clean_entry_text(entry)
+    if ee.is_placeholder_entry(entry):
+        entry = ""
     deadline_day = parse_deadline(block)
     deadline = f"2026-12-{deadline_day:02d}" if deadline_day else "未标注"
     status = ""

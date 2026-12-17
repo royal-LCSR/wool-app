@@ -1,0 +1,103 @@
+{
+  "date": "2026-12-17",
+  "note": "入口回填清单：15 条 URL 型条目的来源页经真实浏览器 CDP 抓正文后提取。basis 为原帖原文摘录，entry 必须能在 basis 里找到依据（a0404 为同活动链接补全，单独注明）。",
+  "items": [
+    {
+      "id": "a0047",
+      "entry": "",
+      "basis": "原帖入口列原文：交通银行（12月31日截止），只有银行名没有路径 → 清空",
+      "desc_suffix": "｜原帖入口列仅写「交通银行」，未给出入口路径"
+    },
+    {
+      "id": "a0403",
+      "entry": "工行 App → 享活动 →「日日升金 月月好礼」（添利蓄财）",
+      "src": "https://ym2.cc/ymxb/33257.html",
+      "basis": "工行app享活动里日日升金月月好礼添利蓄财，12月22号结束"
+    },
+    {
+      "id": "a0404",
+      "entry": "https://eoap.cebbank.com/uiap/ebzh/static/#/multi-task?id=141&mertype=merchantweb&distribution=bd83b70ca3897a343ef99aacb8ce9c236484861e2d3b0c552599f493acd0fef376fcf242cf35fd9423534f7ff036e8b7",
+      "src": "https://new.xianbao.fun/xiaodigu/7780076.html",
+      "basis": "附链接 https:///uiap/ebzh/static/#/multi-task?id=141（缺主机名，后半段与同活动贴 a0405 完全一致，补全为 eoap.cebbank.com）",
+      "desc_suffix": "｜注：原帖链接缺主机名（https:///uiap/…），已按同活动贴补全为 eoap.cebbank.com"
+    },
+    {
+      "id": "a0405",
+      "entry": "https://eoap.cebbank.com/uiap/ebzh/static/#/multi-task?id=141&mertype=merchantweb&distribution=bd83b70ca3897a343ef99aacb8ce9c236484861e2d3b0c552599f493acd0fef376fcf242cf35fd9423534f7ff036e8b7",
+      "src": "https://new.xianbao.fun/iqnew/7780084.html",
+      "basis": "活动地址：https://eoap.cebbank.com/uiap/ebzh/static/#/multi-task?id=141&..."
+    },
+    {
+      "id": "a0406",
+      "entry": "中国银行 App → 中银财富节 →「风险测评 完成有礼」→ 立即报名参加（限受邀客户）",
+      "src": "https://new.xianbao.fun/huluxia/7779233.html",
+      "basis": "【参与方式】中国银行 App → 中银财富节 →「风险测评 完成有礼」→ 点「立即报名参加」→ 完成风险测评；标题：受邀客户"
+    },
+    {
+      "id": "a0407",
+      "entry": "工行 App 搜「工行消费季」→ 下拉找「升金礼上礼」（部分账号有）；或搜「升金礼上礼」报名",
+      "src": "https://new.xianbao.fun/iqnew/7768177.html",
+      "basis": "工行APP-搜【工行消费季】点进去下拉 部分号有【升金礼上礼】领取20元微信立减金；没有入口就工行搜索【升金礼上礼】看看能否报名"
+    },
+    {
+      "id": "a0408",
+      "entry": "https://eoap.cebbank.com/uiap/ebzh/static/#/detail?id=1448145&type=1&shareSource=1",
+      "src": "https://new.xianbao.fun/iqnew/7755648.html",
+      "basis": "活动地址：https://eoap.cebbank.com/uiap/ebzh/static/#/detail?id=1448145&type=1&shareSource=1"
+    },
+    {
+      "id": "a0409",
+      "entry": "https://syx6.dmsp.ccb.com/ccbact/m30106/AP010202609121803102-act.html#/home",
+      "src": "https://new.xianbao.fun/iqnew/7746687.html",
+      "basis": "活动地址：微信打开：https://syx6.dmsp.ccb.com/ccbact/m30106/AP010202609121803102-act.html#/home"
+    },
+    {
+      "id": "a0410",
+      "entry": "中信银行 App → 底部「会员」→ 顶部「活动」→ 下拉至「理财知识赢好礼」",
+      "src": "https://new.xianbao.fun/iqnew/7749169.html",
+      "basis": "中信银行APP-底部【会员】-顶部【活动】下拉至【理财知识赢好礼】然后抽立减金即可"
+    },
+    {
+      "id": "a0411",
+      "entry": "农行 App 找「小穗」→ 点弹窗「查礼券，抽取微信立减金」或发「抽取微信立减金」",
+      "src": "https://new.xianbao.fun/douban-pinzu/7781738.html",
+      "basis": "怎么做：去找小穗，点击弹窗“查礼券，抽取微信立减金”或者发“抽取微信立减金”“我能参加哪些活动”。"
+    },
+    {
+      "id": "a0412",
+      "src": "https://new.xianbao.fun/kuan/7782339.html",
+      "basis": "原帖正文只有标题，无入口路径（entry 保留原帖链接，前端标注为「看原帖」）",
+      "desc_suffix": "｜原帖正文仅标题，未给出入口路径"
+    },
+    {
+      "id": "a0413",
+      "entry": "https://syx6.dmsp.ccb.com/ccbact/m3878/DP21132608261428J39F-act.html?__dmsp_channel_type=m1#/",
+      "src": "https://new.xianbao.fun/iqnew/7267988.html",
+      "basis": "活动地址：微信打开：https://syx6.dmsp.ccb.com/ccbact/m3878/DP21132608261428J39F-act.html?__dmsp_channel_type=m1#/"
+    },
+    {
+      "id": "a0414",
+      "entry": "工行 App 搜「工行消费季」（原帖仅标题，正文未给路径）",
+      "src": "https://new.xianbao.fun/zuankeba/7766532.html",
+      "basis": "标题：北京工行受邀的赶紧去工行消费季里还有20微信立减金（正文为空）"
+    },
+    {
+      "id": "a0415",
+      "src": "https://new.xianbao.fun/kuan/7758752.html",
+      "basis": "原帖正文只有标题，无入口路径（entry 保留原帖链接，前端标注为「看原帖」）",
+      "desc_suffix": "｜原帖正文仅标题，未给出入口路径"
+    },
+    {
+      "id": "a0366",
+      "entry": "支付宝App → 我的 → 支付宝会员 → 搜索「碰一下」→ 使用积分兑换（需 149 积分）",
+      "src": "https://sheng.playai.ren/offers/offer-b5051adcde301d178efb",
+      "basis": "参与：支付宝App→我的→支付宝会员，搜索「碰一下」，使用积分兑换。兑换需149支付宝积分。"
+    },
+    {
+      "id": "a0423",
+      "entry": "掌上生活 App → 还款成功后参与抽奖（或识别海报二维码）",
+      "src": "https://sheng.playai.ren/offers/offer-df6b7a9470fcf2d77ec3",
+      "basis": "参与：在掌上生活还款成功后参与抽奖，或识别海报二维码参与。"
+    }
+  ]
+}

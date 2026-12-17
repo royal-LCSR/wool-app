@@ -62,6 +62,7 @@
   .entry-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   .go { display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
   .go:active { transform: scale(.97); }
+  .go.ghost { background: var(--card); color: var(--sub); border: 1px solid var(--line); font-weight: 500; }
   .entry-txt { flex: 1; min-width: 160px; font-size: 12.5px; color: var(--sub); overflow-wrap: anywhere; }
   .noentry { margin-top: 10px; font-size: 11.5px; color: #9ca3af; }
   .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px); background: rgba(31,35,40,.92); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 99; max-width: 86vw; }
@@ -569,15 +570,17 @@
       if (r.entry) {
         var m = String(r.entry).match(/https?:\/\/[^\s"'）)】]+/i);
         var hasUrl = !!m;
+        // 线报酷/羊毛村/省省吧等来源页 = 原帖而非活动入口：按钮如实写「看原帖」
+        var isPost = hasUrl && /^https?:\/\/(?:[a-z0-9-]+\.)*(?:xianbao\.fun|ym2\.cc|playai\.ren)(?:\/|$)/i.test(m[0]);
         var row = document.createElement('div');
         row.className = 'entry-row';
         if (hasUrl) {
           var link = document.createElement('a');
-          link.className = 'go';
+          link.className = isPost ? 'go ghost' : 'go';
           link.href = m[0];
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
-          link.textContent = '打开入口 ↗';
+          link.textContent = isPost ? '看原帖 ↗' : '打开入口 ↗';
           mark(link);
           row.appendChild(link);
         } else {
@@ -589,6 +592,7 @@
           row.appendChild(btn);
         }
         var rest = hasUrl ? String(r.entry).replace(m[0], '').trim() : String(r.entry);
+        if (!rest && isPost) rest = '原帖未附活动入口，可打开原帖看评论区补充';
         if (rest) {
           var txt = document.createElement('span');
           txt.className = 'entry-txt';

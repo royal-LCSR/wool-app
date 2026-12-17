@@ -59,7 +59,13 @@
   .tag { font-size: 11.5px; color: var(--sub); background: var(--chip); border-radius: 6px; padding: 2px 8px; }
   .tag.money { color: var(--accent); font-weight: 600; }
   .desc { margin-top: 8px; font-size: 12.5px; color: #41474d; word-break: break-word; overflow-wrap: anywhere; }
-  .entry { margin-top: 4px; font-size: 12px; color: var(--sub); word-break: break-all; }
+  .entry-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .go { display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .go:active { transform: scale(.97); }
+  .entry-txt { flex: 1; min-width: 160px; font-size: 12.5px; color: var(--sub); overflow-wrap: anywhere; }
+  .noentry { margin-top: 10px; font-size: 11.5px; color: #9ca3af; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px); background: rgba(31,35,40,.92); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 99; max-width: 86vw; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
   .empty, .loading, .err { text-align: center; color: var(--sub); padding: 40px 0; font-size: 13px; }
   .err { color: var(--accent); }
   .subs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
@@ -204,6 +210,7 @@
     <div>临期订阅：匿名打开可查看与保存草稿（本地缓存），保存到云端需登录态；每日刷新时会按订阅规则评估临期项。问零花：本地解析直接套筛选，「Agent 深挖」唤起 WorkBuddy 查询云端库。</div>
   </footer>
 </div>
+<div class="toast" id="toast" aria-live="polite"></div>
 
 <script>
 (function () {
@@ -452,6 +459,43 @@
 
   var TIER_LABEL = { sure: '确认零成本', pend: '待核实', recy: '可回收' };
 
+  /* ============ 入口复制 / Toast ============ */
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2000);
+  }
+
+  function legacyCopy(s) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = s;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(s) {
+    var done = function () { toast('入口已复制，去对应 App 粘贴打开'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(done, function () {
+        toast(legacyCopy(s) ? '入口已复制，去对应 App 粘贴打开' : '复制失败，请长按入口文字手动复制');
+      });
+    } else {
+      toast(legacyCopy(s) ? '入口已复制，去对应 App 粘贴打开' : '复制失败，请长按入口文字手动复制');
+    }
+  }
+
   function render() {
     var rows = sortRows(filtered());
     document.getElementById('count').textContent = '命中 ' + rows.length + ' / ' + visible().length + ' 条';
@@ -523,11 +567,43 @@
         card.appendChild(dsc);
       }
       if (r.entry) {
-        var en = document.createElement('div');
-        en.className = 'entry';
-        en.textContent = '入口：' + esc(r.entry);
-        mark(en);
-        card.appendChild(en);
+        var m = String(r.entry).match(/https?:\/\/[^\s"'）)】]+/i);
+        var hasUrl = !!m;
+        var row = document.createElement('div');
+        row.className = 'entry-row';
+        if (hasUrl) {
+          var link = document.createElement('a');
+          link.className = 'go';
+          link.href = m[0];
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = '打开入口 ↗';
+          mark(link);
+          row.appendChild(link);
+        } else {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'go';
+          btn.textContent = '复制入口 ↗';
+          btn.addEventListener('click', function () { copyText(r.entry); });
+          row.appendChild(btn);
+        }
+        var rest = hasUrl ? String(r.entry).replace(m[0], '').trim() : String(r.entry);
+        if (rest) {
+          var txt = document.createElement('span');
+          txt.className = 'entry-txt';
+          txt.textContent = esc(rest);
+          mark(txt);
+          row.appendChild(txt);
+        }
+        mark(row);
+        card.appendChild(row);
+      } else {
+        var ne = document.createElement('div');
+        ne.className = 'noentry';
+        ne.textContent = 'ⓘ 入口未标注 · 玩法见来源描述，以官方渠道为准';
+        mark(ne);
+        card.appendChild(ne);
       }
       listBox.appendChild(card);
     });

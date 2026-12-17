@@ -168,6 +168,27 @@ def parse_freq(block):
     return "未标注"
 
 
+def parse_deadline(block):
+    """从线报正文提取 12 月截止日（日号，0=未标注）。
+
+    只认显式写了「截止/到期/截至/结束/至」的日期；来源时间戳
+    （如「赚客吧 | 2026-12-17 08:36」）是发帖时间，不是截止日。
+    """
+    s = re.sub(r"20\d{2}-\d{1,2}-\d{1,2}\s+\d{1,2}:\d{2}", " ", block)
+    pats = (
+        r"20\d{2}-12-(\d{1,2})\s*日?\s*(?:截止|到期|结束)",
+        r"(?:截止|到期|截至|结束)\s*(?:时间|日期)?\s*[:：]?\s*(?:20\d{2}-)?12-(\d{1,2})",
+        r"(?:截止|到期|截至|结束)\s*(?:时间|日期)?\s*[:：]?\s*12月(\d{1,2})[日号]?",
+        r"(?:至|到)\s*20\d{2}-12-(\d{1,2})",
+        r"12月(\d{1,2})[日号]\s*(?:截止|到期|结束)",
+    )
+    for pat in pats:
+        m = re.search(pat, s)
+        if m:
+            return int(m.group(1))
+    return 0
+
+
 def parse_threshold(title, block):
     if re.search(r"无门槛|零门槛", title + block):
         return "无门槛（线报自称）"
@@ -309,10 +330,7 @@ def build_record(item, date, seq):
     tier, grade = tier_grade
     link_m = re.search(r"https?://\S+", block)
     entry = link_m.group(0).rstrip("）)") if link_m else ""
-    deadline_day = 0
-    dl_m = re.search(r"2026-12-(\d+)", block)
-    if dl_m:
-        deadline_day = int(dl_m.group(1))
+    deadline_day = parse_deadline(block)
     deadline = f"2026-12-{deadline_day:02d}" if deadline_day else "未标注"
     status = ""
     if tier != "pend":

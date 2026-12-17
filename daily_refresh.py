@@ -226,7 +226,44 @@ def grade_item(title, block, channel, source=""):
 
 # ---------------------------------------------------------------- 简报解析
 ITEM_RE = re.compile(r"^(\d+)\.\s+\*\*\[(\d+(?:\.\d+)?)\]\s+(.+?)\*\*（(.+?)）\s*$")
-SECTION_RE = re.compile(r"^##\s+(.+)$")
+SECTION_RE = re.compile(r"^#{2,6}\s+(.+?)\s*$")
+
+
+def _channel_from_heading(title):
+    """标题 -> 通道名；'KEEP'=非通道标题（小节/前言），保持当前通道。"""
+    if title.startswith("A 通道") or "标准库" in title:
+        return "主帖"
+    if title.startswith("B 通道"):
+        return "散帖"
+    if title.startswith("E 通道"):
+        return "省省吧"
+    if title.startswith("C 通道"):
+        return None  # 严选库存量速览，不解析
+    return "KEEP"
+
+
+def parse_table_row(ln):
+    """解析 markdown 表格行为候选条目（2026-12-17 起简报改用表格呈现）。
+    列形如 | 评分 | 标题 | 来源 | 链接/时间 | 依据 |；转义竖线 \\| 不当分隔。
+    非数据行（表头/分隔行/非表格行）返回 None。表格条目为闭合项，不再累积后续行。"""
+    if not ln.lstrip().startswith("|"):
+        return None
+    parts = [p.strip() for p in re.split(r"(?<!\\)\|", ln.strip())]
+    if parts and parts[0] == "":
+        parts = parts[1:]
+    if parts and parts[-1] == "":
+        parts = parts[:-1]
+    if len(parts) < 3:
+        return None
+    score_cell = parts[0].strip("*").strip("[]").strip("*")
+    if not re.fullmatch(r"\d+(\.\d+)?", score_cell):
+        return None
+    title = parts[1].replace("**", "").strip()
+    source = parts[2].replace("**", "").strip()
+    rest = [p.replace("**", "").replace("\\|", "|").strip() for p in parts[3:]]
+    block = " | ".join([source] + [r for r in rest if r]).strip()
+    return {"idx": 0, "score": float(score_cell), "title": title, "source": source,
+            "channel": None, "block": block, "closed": True}
 
 
 def parse_brief(path):
@@ -238,18 +275,16 @@ def parse_brief(path):
     for ln in lines:
         sec = SECTION_RE.match(ln)
         if sec:
-            title = sec.group(1)
-            if title.startswith("A 通道") or "标准库" in title:
-                channel = "主帖"
-            elif title.startswith("B 通道"):
-                channel = "散帖"
-            elif title.startswith("E 通道"):
-                channel = "省省吧"
-            elif title.startswith("C 通道"):
-                channel = None  # 严选库存量速览，不解析
-            else:
-                channel = None
+            ch = _channel_from_heading(sec.group(1).strip())
+            if ch != "KEEP":
+                channel = ch
             cur = None
+            continue
+        row = parse_table_row(ln)
+        if row is not None and channel:
+            row["channel"] = channel
+            items.append(row)
+            cur = row
             continue
         m = ITEM_RE.match(ln)
         if m and channel:
@@ -257,7 +292,7 @@ def parse_brief(path):
                    "source": m.group(4).strip(), "channel": channel, "block": ""}
             items.append(cur)
             continue
-        if cur is not None and ln.strip():
+        if cur is not None and ln.strip() and not cur.get("closed"):
             cur["block"] += ln.strip() + "\n"
         if ln.startswith("---") and cur is not None:
             cur = None

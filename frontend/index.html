@@ -87,8 +87,16 @@
   .nl-answer { margin-top: 10px; font-size: 12.5px; line-height: 1.7; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 8px 12px; color: #41474d; }
   .nl-answer.miss { border-left-color: var(--line); background: var(--chip); }
   footer.note { margin-top: 18px; font-size: 11.5px; color: var(--sub); line-height: 1.8; border-top: 1px dashed var(--line); padding-top: 12px; }
+  .maintabs { display: flex; gap: 8px; margin: 0 2px 14px; }
+  .maintabs button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 11px 0; font-size: 14px; font-weight: 600; color: var(--sub); cursor: pointer; }
+  .maintabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .maintabs button span { font-weight: 500; font-size: 12px; margin-left: 4px; opacity: .85; }
+  .mt-desc { font-size: 12px; color: var(--sub); line-height: 1.7; margin: 4px 0 10px; }
+  .badge.score { background: #1f2328; color: #fff; margin-left: 6px; }
+  .badge.msrc { background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
   @media (max-width: 560px) {
     header.top h1 { font-size: 18px; }
+    .maintabs button { font-size: 13px; padding: 10px 0; }
   }
 </style>
 </head>
@@ -101,6 +109,12 @@
 
   <div class="count" id="expHint" style="margin:-6px 2px 12px"></div>
 
+  <nav class="seg maintabs" id="maintabs" aria-label="数据视图切换">
+    <button data-tab="main" class="on">羊毛精选</button>
+    <button data-tab="multi">多源线报<span id="mtTabCount"></span></button>
+  </nav>
+
+  <div id="mainView">
   <section class="stats" id="stats" aria-label="总体统计">
     <div class="stat"><b id="st-total" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>总条目</span></div>
     <div class="stat"><b id="st-sure" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>确认零成本</span></div>
@@ -203,6 +217,37 @@
   <main class="list" id="list"></main>
   <div class="loading" id="loading">正在从云端活动库加载…</div>
   <div class="err" id="err" hidden></div>
+  </div><!-- /mainView -->
+
+  <section id="multiView" hidden>
+    <div class="panel">
+      <h2>多源线报<span class="hint" id="mtSnap">加载中…</span></h2>
+      <div class="mt-desc">F 通道 13 源全量分页直采（线报酷·爱Q·网猴·好赚·折送·小刀·52线报·YYOK·鲸线报首页 + CDP 真实浏览器渲染：线报屋 / 鲸线报深页 / 天天线报网深页 / 25线报兜底）→ 同题跨源去重合簇。本视图与「羊毛精选」（线报酷 B 通道主库）是两条独立管线，同一条活动可能两边都出现。</div>
+      <section class="stats" id="mtStats" aria-label="多源统计">
+        <div class="stat"><b id="mt-total">–</b><span>去重簇</span></div>
+        <div class="stat hot"><b id="mt-high">–</b><span>高价值 ≥8</span></div>
+        <div class="stat"><b id="mt-mid">–</b><span>关注 4–7</span></div>
+        <div class="stat"><b id="mt-cross">–</b><span>多源互证</span></div>
+      </section>
+      <div class="seg" id="mtTier">
+        <button data-mt="hm" class="on">高价值+关注</button>
+        <button data-mt="high">仅高价值</button>
+        <button data-mt="all">全部</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="search" id="mtKw" placeholder="搜索多源线报，如：立减金、猫卡、话费">
+        <span class="count" id="mtCount"></span>
+      </div>
+    </div>
+    <main class="list" id="mtList"></main>
+    <div style="text-align:center;margin:6px 0 14px"><button class="preset" id="mtMoreBtn" hidden>显示更多</button></div>
+    <div class="loading" id="mtLoading" hidden>正在从云端多源库加载…</div>
+    <div class="err" id="mtErr" hidden></div>
+    <footer class="note">
+      <div>多源口径：13 源当日全量分页抓取 → L1 URL 规范化 → L2 标题指纹（数字矛盾不合）→ L4 主副本（上游原帖 &gt; 聚合 &gt; 论坛）。评分沿用羊毛筛选词表（召回优先），高价值区可能含假阳性——简报只是线索，一切以活动页实测为准。</div>
+      <div>诚实边界：线报屋无限滚动仅首屏；小刀分类只抓 2 类；各源普通班前 8 页（周日深抓 20 页），历史长尾不回溯；线报吧（xb8a）为门户壳暂缓。来源仅原帖链接，未核验入口与门槛。</div>
+    </footer>
+  </section>
 
   <footer class="note">
     <div>口径：唯一排序键是「拿到这张券你自己要掏多少钱」——掏 0 元（或话费/缴费这类刚性支出）才算零成本。待核实档=线报未写门槛；可回收档=话费/油卡/电商卡/乘车券。</div>
@@ -231,10 +276,14 @@
   }
   var DATABASE_ID = "PgNNNketlexgRfDNazmTnP";
   var SUB_DB_ID = "baV9jPtoA8iJs1zybS0hMR";
+  var MULTI_DB_ID = "UakUgbH9H907MFNgiPfEhS";
   var TODAY = new Date().getDate();
 
   var ALL = [];
   var SUBS = [];
+  var MT = [];            // 多源线报簇（懒加载）
+  var MT_LOADED = false;
+  var mtState = { tier: 'hm', kw: '', limit: 300 };
   var reloading = false;
   var state = { groups: [], tiers: [], dl: 'all', banks: [], welfares: [], freqs: [], kw: '', sort: 'urgency' };
   var subState = { banks: [], tiers: [], days: 3, kw: '' };
@@ -363,6 +412,27 @@
     });
     document.getElementById('kw').addEventListener('input', function (e) { state.kw = e.target.value.trim(); clearPresets(); render(); });
     document.getElementById('sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
+    /* 多源线报 tab */
+    Array.prototype.forEach.call(document.querySelectorAll('#maintabs button'), function (b) {
+      b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#mtTier button'), function (b) {
+      b.addEventListener('click', function () {
+        mtState.tier = b.getAttribute('data-mt');
+        mtState.limit = 300;
+        Array.prototype.forEach.call(document.querySelectorAll('#mtTier button'), function (x) { x.className = x === b ? 'on' : ''; });
+        mtRender();
+      });
+    });
+    document.getElementById('mtKw').addEventListener('input', function (e) {
+      mtState.kw = e.target.value.trim();
+      mtState.limit = 300;
+      mtRender();
+    });
+    document.getElementById('mtMoreBtn').addEventListener('click', function () {
+      mtState.limit += 400;
+      mtRender();
+    });
     document.getElementById('nlAskBtn').addEventListener('click', runNL);
     document.getElementById('nlAiBtn').addEventListener('click', askAI);
     document.getElementById('nlInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') runNL(); });
@@ -608,6 +678,165 @@
         ne.textContent = 'ⓘ 入口未标注 · 玩法见来源描述，以官方渠道为准';
         mark(ne);
         card.appendChild(ne);
+      }
+      listBox.appendChild(card);
+    });
+  }
+
+  /* ============ 多源线报 tab ============ */
+
+  function switchTab(tab) {
+    var mainView = document.getElementById('mainView');
+    var multiView = document.getElementById('multiView');
+    var onMain = tab === 'main';
+    mainView.hidden = !onMain;
+    multiView.hidden = onMain;
+    var btns = document.querySelectorAll('#maintabs button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = btns[i].getAttribute('data-tab') === tab ? 'on' : '';
+    }
+    if (!onMain && !MT_LOADED) loadMulti();
+    window.scrollTo(0, 0);
+  }
+
+  function loadMulti(startCursor, acc, guard) {
+    acc = acc || []; guard = guard || 0;
+    var loadingBox = document.getElementById('mtLoading');
+    var errBox = document.getElementById('mtErr');
+    if (!startCursor) { loadingBox.hidden = false; errBox.hidden = true; }
+    if (guard > 15) { finishMulti(acc); return; }
+    db.query({
+      databaseId: MULTI_DB_ID,
+      fields: ['id', 'title', 'url', 'score', 'tier', 'source', 'sources', 'n_src', 'n_items', 'snapshot'],
+      sorts: [{ property: 'id', direction: 'ascending' }],
+      pageSize: 200,
+      startCursor: startCursor
+    }).then(function (r) {
+      if (!r || !r.results) { /* 平台 SDK 失败时不 reject，可能 resolve 出非标准结构；详情进 console，不直接访问其私有字段 */
+        console.warn('multi load error', r);
+        loadingBox.hidden = true;
+        errBox.hidden = false;
+        errBox.textContent = '多源数据加载失败：数据源暂不可用，请稍后刷新重试。';
+        return;
+      }
+      acc = acc.concat(r.results);
+      var next = r.nextCursor;
+      if (r.hasMore && next && next !== startCursor && r.results.length) {
+        loadMulti(next, acc, guard + 1);
+      } else {
+        finishMulti(acc);
+      }
+    }).catch(function (e) {
+      loadingBox.hidden = true;
+      errBox.hidden = false;
+      errBox.textContent = '多源数据加载失败：' + msgOf(e) + '，请刷新重试。';
+    });
+  }
+
+  function finishMulti(rows) {
+    MT = rows;
+    MT_LOADED = true;
+    document.getElementById('mtLoading').hidden = true;
+    var snap = '';
+    for (var i = 0; i < rows.length; i++) { if (rows[i].snapshot && rows[i].snapshot > snap) snap = rows[i].snapshot; }
+    var nHigh = rows.filter(function (r) { return r.tier === 'high'; }).length;
+    var nMid = rows.filter(function (r) { return r.tier === 'mid'; }).length;
+    var nCross = rows.filter(function (r) { return Number(r.n_src) > 1; }).length;
+    document.getElementById('mt-total').textContent = rows.length;
+    document.getElementById('mt-high').textContent = nHigh;
+    document.getElementById('mt-mid').textContent = nMid;
+    document.getElementById('mt-cross').textContent = nCross;
+    document.getElementById('mtSnap').textContent = snap ? '快照 ' + snap + ' · ' + rows.length + ' 簇' : '';
+    var tabCnt = document.getElementById('mtTabCount');
+    tabCnt.textContent = nHigh ? ' ' + nHigh : '';
+    mtRender();
+  }
+
+  function mtVisible() {
+    var kw = mtState.kw.toLowerCase();
+    return MT.filter(function (r) {
+      if (mtState.tier === 'hm' && !(r.tier === 'high' || r.tier === 'mid')) return false;
+      if (mtState.tier === 'high' && r.tier !== 'high') return false;
+      if (kw) {
+        var hay = (String(r.title) + ' ' + String(r.sources) + ' ' + String(r.source)).toLowerCase();
+        if (hay.indexOf(kw) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function mtRender() {
+    var listBox = document.getElementById('mtList');
+    var rows = mtVisible().sort(function (a, b) {
+      return (Number(b.score) - Number(a.score)) || (Number(b.n_src) - Number(a.n_src)) || String(a.id).localeCompare(String(b.id));
+    });
+    var countEl = document.getElementById('mtCount');
+    countEl.textContent = '命中 ' + Math.min(rows.length, mtState.limit) + ' / ' + rows.length + ' 簇';
+    listBox.textContent = '';
+    var moreBtn = document.getElementById('mtMoreBtn');
+    moreBtn.hidden = rows.length <= mtState.limit;
+    /* 分批渲染：数据已全量在内存（loadMulti 拉满 1880 簇），「显示更多」按钮按 mtState.limit 逐批展开 DOM，非数据截断 */
+    var show = [];
+    for (var si = 0; si < rows.length && si < mtState.limit; si++) show.push(rows[si]);
+    if (!show.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = mtState.kw ? '没有命中的多源线报——换个关键词试试。' : '该档位暂无线报。';
+      listBox.appendChild(e);
+      return;
+    }
+    show.forEach(function (r) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      var t = document.createElement('div');
+      t.className = 't';
+      var nm = document.createElement('span');
+      nm.className = 'name';
+      nm.textContent = esc(r.title);
+      t.appendChild(nm);
+      var sc = document.createElement('span');
+      sc.className = 'badge score';
+      sc.textContent = '[' + esc(r.score) + ']';
+      t.appendChild(sc);
+      var tierBadge = document.createElement('span');
+      tierBadge.className = 'badge ' + (r.tier === 'high' ? 'urgent' : r.tier === 'mid' ? 'pend' : 'recy');
+      tierBadge.textContent = r.tier === 'high' ? '高价值' : r.tier === 'mid' ? '关注' : '长尾';
+      t.appendChild(tierBadge);
+      if (Number(r.n_src) > 1) {
+        var ms = document.createElement('span');
+        ms.className = 'badge msrc';
+        ms.textContent = esc(r.n_src) + ' 源互证';
+        ms.title = esc(r.sources);
+        t.appendChild(ms);
+      }
+      card.appendChild(t);
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      [String(r.source || ''), r.n_items > 1 ? '合并 ' + r.n_items + ' 条' : ''].forEach(function (v) {
+        if (!v) return;
+        var tg = document.createElement('span');
+        tg.className = 'tag';
+        tg.textContent = esc(v);
+        meta.appendChild(tg);
+      });
+      card.appendChild(meta);
+      if (r.url) {
+        var row = document.createElement('div');
+        row.className = 'entry-row';
+        var link = document.createElement('a');
+        link.className = 'go ghost';
+        link.href = r.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '看原帖 ↗';
+        row.appendChild(link);
+        if (Number(r.n_src) > 1) {
+          var txt = document.createElement('span');
+          txt.className = 'entry-txt';
+          txt.textContent = '同题多源互证：' + esc(r.sources);
+          row.appendChild(txt);
+        }
+        card.appendChild(row);
       }
       listBox.appendChild(card);
     });

@@ -94,6 +94,7 @@
   .mt-desc { font-size: 12px; color: var(--sub); line-height: 1.7; margin: 4px 0 10px; }
   .badge.score { background: #1f2328; color: #fff; margin-left: 6px; }
   .badge.msrc { background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .badge.mainb { background: var(--tier-sure-bg); color: var(--tier-sure); margin-left: 6px; }
   @media (max-width: 560px) {
     header.top h1 { font-size: 18px; }
     .maintabs button { font-size: 13px; padding: 10px 0; }
@@ -245,6 +246,7 @@
     <div class="err" id="mtErr" hidden></div>
     <footer class="note">
       <div>多源口径：13 源当日全量分页抓取 → L1 URL 规范化 → L2 标题指纹（数字矛盾不合）→ L4 主副本（上游原帖 &gt; 聚合 &gt; 论坛）。评分沿用羊毛筛选词表（召回优先），高价值区可能含假阳性——简报只是线索，一切以活动页实测为准。</div>
+      <div>徽标：「已在主库」= 同题 14 天内已在线报酷通道（浏览器/直采）报过（标题指纹匹配，数字矛盾不算同题）；「N 源互证（去同族 M 票）」= 同运营家族（如 daydayzhuan↔yyok 疑似同源）只算 1 票，M 为有效票数。</div>
       <div>诚实边界：线报屋无限滚动仅首屏；小刀分类只抓 2 类；各源普通班前 8 页（周日深抓 20 页），历史长尾不回溯；线报吧（xb8a）为门户壳暂缓。来源仅原帖链接，未核验入口与门槛。</div>
     </footer>
   </section>
@@ -704,10 +706,11 @@
     var loadingBox = document.getElementById('mtLoading');
     var errBox = document.getElementById('mtErr');
     if (!startCursor) { loadingBox.hidden = false; errBox.hidden = true; }
-    if (guard > 15) { finishMulti(acc); return; }
+    /* 分页上限 60 页 × 200 = 12000 条（原 15 页封顶 3000 → 库增长到 3483 后按 id 升序截断，最新快照被挡在加载集外） */
+    if (guard > 60) { finishMulti(acc); return; }
     db.query({
       databaseId: MULTI_DB_ID,
-      fields: ['id', 'title', 'url', 'score', 'tier', 'source', 'sources', 'n_src', 'n_items', 'snapshot'],
+      fields: ['id', 'title', 'url', 'score', 'tier', 'source', 'sources', 'n_src', 'n_votes', 'n_items', 'snapshot', 'in_main'],
       sorts: [{ property: 'id', direction: 'ascending' }],
       pageSize: 200,
       startCursor: startCursor
@@ -742,11 +745,12 @@
     var nHigh = rows.filter(function (r) { return r.tier === 'high'; }).length;
     var nMid = rows.filter(function (r) { return r.tier === 'mid'; }).length;
     var nCross = rows.filter(function (r) { return Number(r.n_src) > 1; }).length;
+    var nMain = rows.filter(function (r) { return Number(r.in_main) > 0; }).length;
     document.getElementById('mt-total').textContent = rows.length;
     document.getElementById('mt-high').textContent = nHigh;
     document.getElementById('mt-mid').textContent = nMid;
     document.getElementById('mt-cross').textContent = nCross;
-    document.getElementById('mtSnap').textContent = snap ? '快照 ' + snap + ' · ' + rows.length + ' 簇' : '';
+    document.getElementById('mtSnap').textContent = snap ? ('快照 ' + snap + ' · ' + rows.length + ' 簇' + (nMain ? ' · 已在主库 ' + nMain + ' 条' : '')) : '';
     var tabCnt = document.getElementById('mtTabCount');
     tabCnt.textContent = nHigh ? ' ' + nHigh : '';
     mtRender();
@@ -805,9 +809,19 @@
       if (Number(r.n_src) > 1) {
         var ms = document.createElement('span');
         ms.className = 'badge msrc';
-        ms.textContent = esc(r.n_src) + ' 源互证';
+        var nv = Number(r.n_votes);
+        ms.textContent = (nv > 0 && nv < Number(r.n_src))
+          ? (esc(r.n_src) + ' 源互证（去同族 ' + nv + ' 票）')
+          : (esc(r.n_src) + ' 源互证');
         ms.title = esc(r.sources);
         t.appendChild(ms);
+      }
+      if (Number(r.in_main) > 0) {
+        var mb = document.createElement('span');
+        mb.className = 'badge mainb';
+        mb.textContent = '已在主库';
+        mb.title = '该题 A/B 通道（线报酷浏览器 / 直采）14 天内已报过同题，非独立新线报';
+        t.appendChild(mb);
       }
       card.appendChild(t);
       var meta = document.createElement('div');

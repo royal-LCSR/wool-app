@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>零花 · 羊毛筛选台</title>
+<meta name="description" content="零花 · 羊毛筛选台：每日汇总银行立减金、话费、红包等零成本活动，按可领优先级排序，标注入口与截止日。">
+<meta property="og:title" content="零花 · 羊毛筛选台">
+<meta property="og:description" content="今天还能领什么？立减金/话费/红包优先，入口与截止一目了然。">
+<meta name="theme-color" content="#b4232a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23b4232a%27/%3E%3Ctext x=%2750%27 y=%2769%27 font-size=%2758%27 text-anchor=%27middle%27 fill=%27white%27%3E%E9%9B%B6%3C/text%3E%3C/svg%3E">
+
 <style>
   :root {
     --bg: #f6f7f9; --card: #ffffff; --line: #e5e7eb; --ink: #1f2328; --sub: #6b7280;
@@ -479,7 +485,7 @@ var db = (function () {
   </div>
 
   <div class="panel">
-    <h2>问零花<span class="hint">自然语言查羊毛，本地解析秒回；复杂问题可唤起 Agent 深挖</span></h2>
+    <h2>问零花<span class="hint">自然语言查羊毛，本地解析秒回；复杂问题可复制去 WorkBuddy 深挖</span></h2>
     <div class="row">
       <input type="search" id="nlInput" placeholder="例如：工行 7 天内到期的立减金；招行有什么白嫖？">
       <button class="nlbtn" id="nlAskBtn">问零花</button>
@@ -540,7 +546,7 @@ var db = (function () {
     <div>口径：唯一排序键是「拿到这张券你自己要掏多少钱」——掏 0 元（或话费/缴费这类刚性支出）才算零成本。待核实档=线报未写门槛；可回收档=话费/油卡/电商卡/乘车券。</div>
     <div>数据为公开线报的二次汇总快照，银行活动以官方页面为准；本工具不代扣费、不碰账号凭证，入口一律跳转官方 APP。银行归属与地区为关键词推断，与原帖语境可能有出入；待核实档系归一化标题，单银行超 28 条的长尾在源清单中截断。</div>
     <div>采集管线：线报酷三源（日更主帖 / 点档速览 / 实时散帖）→ 解析去重 → v4 分级 → 每日自动增量刷新 → 入库。「今日截止 / N 天内」按打开当天计算。</div>
-    <div>临期订阅：匿名打开可查看与保存草稿（本地缓存），保存到云端需登录态；每日刷新时会按订阅规则评估临期项。问零花：本地解析直接套筛选，「Agent 深挖」唤起 WorkBuddy 查询云端库。</div>
+    <div>临期订阅：匿名打开可查看与保存草稿（本地缓存），保存到云端需登录态；每日刷新时会按订阅规则评估临期项。问零花：本地解析直接套筛选，「Agent 深挖」复制问题到 WorkBuddy 查询云端库。</div>
   </footer>
 </div>
 <div class="toast" id="toast" aria-live="polite"></div>
@@ -1754,15 +1760,14 @@ var db = (function () {
     var wb = window.__SMART_PAGE__ && window.__SMART_PAGE__.workbench;
     var prompt = '羊毛库查询：' + raw +
       '。活动库 databaseId=PgNNNketlexgRfDNazmTnP（银行羊毛条目，字段：bank/name/welfare/grade/tier/threshold/amount/freq/slot/deadline/deadline_day/status/src/region/desc/entry/snapshot；tier 取值 sure=确认零成本 / pend=待核实 / recy=可回收等价物）。请查询云端库后汇总命中条目，标注截止时间与入口；只报库里真实存在的活动，不要编造。';
-    if (wb && typeof wb.launchWorkBuddy === 'function') {
-      wb.launchWorkBuddy({ prompt: prompt }).then(function () {
-        nlShow('已唤起 WorkBuddy Agent 深挖「' + raw + '」，请在对话中查看它的查询结果。', true);
-      }).catch(function () {
-        nlShow('唤起 Agent 失败，可把问题直接发到对话里让我查库。', false);
-      });
-    } else {
-      nlShow('当前环境不支持唤起 Agent（需在 WorkBuddy 内打开本页）；本地解析仍可直接用。', false);
-    }
+    var done = function (ok) {
+      nlShow(ok ? '已复制问题，可粘贴到 WorkBuddy 对话中继续深挖；本地解析仍可直接用。' : '当前页面不能直接唤起 Agent：可复制问题到 WorkBuddy 对话中查询；本地解析仍可直接用。', ok);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(prompt).then(function () { done(true); }, function () { done(false); });
+      } else { done(false); }
+    } catch (e) { done(false); }
   }
 
   /* ============ 启动 ============ */

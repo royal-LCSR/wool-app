@@ -316,6 +316,35 @@ def main():
         '</head>',
         '<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>\n</head>', 1)
     src = src.replace('</style>', AUTH_CSS + '\n</style>', 1)
+    meta = (
+        '<meta name="description" content="零花 · 羊毛筛选台：每日汇总银行立减金、话费、红包等零成本活动，按可领优先级排序，标注入口与截止日。">\n'
+        '<meta property="og:title" content="零花 · 羊毛筛选台">\n'
+        '<meta property="og:description" content="今天还能领什么？立减金/话费/红包优先，入口与截止一目了然。">\n'
+        '<meta name="theme-color" content="#b4232a">\n'
+        '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23b4232a%27/%3E%3Ctext x=%2750%27 y=%2769%27 font-size=%2758%27 text-anchor=%27middle%27 fill=%27white%27%3E%E9%9B%B6%3C/text%3E%3C/svg%3E">\n'
+    )
+    src = src.replace('<title>零花 · 羊毛筛选台</title>', '<title>零花 · 羊毛筛选台</title>\n' + meta, 1)
+    old_ai = """    if (wb && typeof wb.launchWorkBuddy === 'function') {
+      wb.launchWorkBuddy({ prompt: prompt }).then(function () {
+        nlShow('已唤起 WorkBuddy Agent 深挖「' + raw + '」，请在对话中查看它的查询结果。', true);
+      }).catch(function () {
+        nlShow('唤起 Agent 失败，可把问题直接发到对话里让我查库。', false);
+      });
+    } else {
+      nlShow('当前环境不支持唤起 Agent（需在 WorkBuddy 内打开本页）；本地解析仍可直接用。', false);
+    }"""
+    new_ai = """    var done = function (ok) {
+      nlShow(ok ? '已复制问题，可粘贴到 WorkBuddy 对话中继续深挖；本地解析仍可直接用。' : '当前页面不能直接唤起 Agent：可复制问题到 WorkBuddy 对话中查询；本地解析仍可直接用。', ok);
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(prompt).then(function () { done(true); }, function () { done(false); });
+      } else { done(false); }
+    } catch (e) { done(false); }"""
+    assert src.count(old_ai) == 1, "askAI block changed"
+    src = src.replace(old_ai, new_ai, 1)
+    src = src.replace('复杂问题可唤起 Agent 深挖', '复杂问题可复制去 WorkBuddy 深挖', 1)
+    src = src.replace('「Agent 深挖」唤起 WorkBuddy 查询云端库。', '「Agent 深挖」复制问题到 WorkBuddy 查询云端库。', 1)
     adapter = ADAPTER_JS.replace("__PUBLIC_CONFIG__", json.dumps(PUBLIC_CONFIG, ensure_ascii=False))
     inject = '<body>\n' + AUTH_HTML + '\n<script>\n' + adapter + '\n</script>\n<script>\n' + AUTH_JS + '</script>\n'
     src = src.replace('<body>\n', inject, 1)

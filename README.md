@@ -86,9 +86,9 @@ python3 seed_new_categories.py --snapshot 2026-12-16             # 去重 → �
 
 | 任务 | 时间 | 动作 |
 | --- | --- | --- |
-| 零花情报确定性日更（早班） | 09:35 | `run_daily_pipeline.py`：A/B/C/E 四通道脚本采集 → `merge_briefs.py` 确定性合并 → `daily_refresh.py` 干跑/正式入库 → `pipeline_health.py` + `entry_coverage.py`；逐行记 `零花-管线运行日志.jsonl` |
+| 零花情报确定性日更（早班） | 09:35 | `run_daily_pipeline.py`：A/B/C/E 四通道脚本采集 → `merge_briefs.py` 确定性合并 → `daily_refresh.py` 干跑/正式入库 → `pipeline_health.py` + `entry_coverage.py` → `build_cloud_app.py` 重建云端同源静态快照（发布仍需确认）；逐行记 `零花-管线运行日志.jsonl` |
 | 零花羊毛库每日增量刷新（兜底） | 09:50 | 核验早班 `daily_refresh_add`，失败时补跑 `run_daily_pipeline.py --skip-collect --health` |
-| 零花临期订阅每日评估 | 10:05 | 订阅表 × 活动库实时匹配 `[今天, 今天+days_ahead]`，有命中发邮件（Agent Mail 未开通时降级落盘 `零花-临期提醒-<date>.md`） |
+| 零花临期订阅每日评估 | 10:05 | 云数据库 `public.subscriptions`（`activity_id` JSON 存 bank/tier/keyword）× 活动库实时匹配 `[今天, 今天+days_ahead]`，有命中发邮件（Agent Mail 未开通时降级落盘 `零花-临期提醒-<date>.md`） |
 | 零花多源线报每日刷新 | 10:20 | CDP 采集 → `multi_collect.py` → `publish_multi_to_db.py` → `invalid_consensus.py --days 7`（失效共识扩窗回写） |
 | 零花入口可达性探针 | 每周日 11:00 | `entry_probe.py`（已附 URL 的可达率，与入口覆盖率分开报告） |
 
@@ -111,3 +111,10 @@ workbuddy.link 外壳 → 跨域 iframe（workbuddy-space-static.codebuddy.work�
 - 登录方式：手机号短信验证码 `AUTH.sendOtp({phone})` → `AUTH.verifyOtp({phone, verificationId, isExistingUser, token})`（新用户免密码自动注册）；微信网页授权 `AUTH.signInWithOAuth({provider:'wechat', redirectTo})` → 入口按 `provider` 分发 `handleWechatWebCallback`，成功后清 `code/state/provider` 并保留 `sharecode`；`getSession / onAuthStateChange / signOut` 维护会话。
 - 云数据库：`activities` / `multi_clusters` 公开只读；`feedback` / `subscriptions` 开启 RLS，`owner_id TEXT NOT NULL DEFAULT auth.uid()` 且策略 `owner_id = auth.uid()`，前端不传 `owner_id`。反馈按钮与订阅保存仅在登录态写入云端，未登录保留本机 localStorage 记录与草稿。
 - 本地预览限制：`endpoint` 绑定云服务保留域名，localhost 仅可验证目录渲染与表单本地校验；真实 OTP / OAuth / 云端读写必须在该保留域名上验证。
+
+### v17.1 数据与体验修正（2026-12-27 晚）
+
+- 多源线报补跑 12-27 快照（CDP 609 条 → 932 簇 high4/mid73，入库 ok=932 err=0；cleanup 删除 12-19 旧快照 1880 条，库内 12-19 起 7 天滚动窗口恢复生效）；删除测试脏记录 `mTEST9`（「fuzzy_seen 列验证测试（勿留）」）。
+- `invalid_consensus.py --days 7` 复跑：缓存有票共识 266 条，近 7 天 2534 簇命中 11、回写 5 条。
+- 云端统一应用 `index.html` 增加 meta description / og / theme-color / 内联 SVG favicon；「Agent 深挖」在云域名下无 `__SMART_PAGE__.workbench`，改为 Promise 化复制问题到剪贴板并给出明确提示；页脚与标题提示同步改为「复制去 WorkBuddy 深挖」。
+- 静态快照瘦身：`multi_clusters.json` 1.14MB → 831KB（旧快照清理后 2534 簇，最新快照 2026-12-27）。

@@ -664,6 +664,17 @@
       b1.textContent = c2 === 1 ? '✓ 我领到了' : '我领到了';
       b2.className = 'fb-btn' + (c2 === 2 ? ' on bad' : '');
       b2.textContent = c2 === 2 ? '✓ 已报入口失效' : '入口失效';
+      /* 通知最外层的应用（如鉴权版零花）：由已登录会话写入云端反馈库 */
+      try {
+        if (window.top && window.top !== window) {
+          window.top.postMessage({
+            type: 'wool_feedback',
+            id: String(r.id),
+            kind: kind === 1 ? 'got' : 'dead',
+            title: String(r.name || '')
+          }, '*');
+        }
+      } catch (e) {}
     }
     b1.addEventListener('click', function () { set(1); });
     b2.addEventListener('click', function () { set(2); });

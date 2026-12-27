@@ -3,6 +3,8 @@ edit*/
 # 空目录占位
 private/
 verify/
+# 构建期由 build_cloud_app.py 从平台库导出的同源静态快照
+data/
 # Python / 系统杂项
 __pycache__/
 *.pyc

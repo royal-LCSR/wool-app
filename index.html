@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零花 · 羊毛筛选台</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #e5e7eb; --ink: #1f2328; --sub: #6b7280;
+    --accent: #b4232a; --accent-soft: #fdecec;
+    --tier-sure: #067647; --tier-sure-bg: #ecfdf3;
+    --tier-pend: #b54708; --tier-pend-bg: #fffaeb;
+    --tier-recy: #175cd3; --tier-recy-bg: #eff8ff;
+    --chip: #f2f4f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--ink); font: 14px/1.65 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 60px; }
+  header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 2px 12px; }
+  header.top h1 { font-size: 20px; font-weight: 600; letter-spacing: .5px; }
+  header.top h1 small { font-size: 12px; color: var(--sub); font-weight: 400; margin-left: 8px; }
+  .snapshot { font-size: 12px; color: var(--sub); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; }
+  .stat b { display: block; font-size: 20px; font-weight: 600; }
+  .stat span { font-size: 12px; color: var(--sub); }
+  .stat.hot b { color: var(--accent); }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  .panel h2 { font-size: 13px; font-weight: 600; color: var(--sub); margin-bottom: 8px; }
+  .panel h2 .hint { font-weight: 400; font-size: 11.5px; margin-left: 6px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .preset { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; user-select: none; }
+  .preset:active { transform: scale(.97); }
+  .preset.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 12px; font-size: 13px; color: var(--ink); cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .seg button.hot.on { background: var(--accent); border-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: var(--ink); cursor: pointer; user-select: none; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .chip.tier-sure.on { background: var(--tier-sure); border-color: var(--tier-sure); }
+  .chip.tier-pend.on { background: var(--tier-pend); border-color: var(--tier-pend); }
+  .chip.tier-recy.on { background: var(--tier-recy); border-color: var(--tier-recy); }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .row input[type="search"] { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; background: #fff; }
+  .row select { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; background: #fff; color: var(--ink); }
+  .count { font-size: 12.5px; color: var(--sub); }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; overflow-wrap: anywhere; }
+  .card .t { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card .name { font-weight: 600; font-size: 14.5px; overflow-wrap: anywhere; }
+  .badge { font-size: 11px; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+  .badge.sure { color: var(--tier-sure); background: var(--tier-sure-bg); }
+  .badge.pend { color: var(--tier-pend); background: var(--tier-pend-bg); }
+  .badge.recy { color: var(--tier-recy); background: var(--tier-recy-bg); }
+  .badge.urgent { color: #fff; background: var(--accent); }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .tag { font-size: 11.5px; color: var(--sub); background: var(--chip); border-radius: 6px; padding: 2px 8px; }
+  .tag.money { color: var(--accent); font-weight: 600; }
+  .desc { margin-top: 8px; font-size: 12.5px; color: #41474d; word-break: break-word; overflow-wrap: anywhere; }
+  .entry-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .go { display: inline-flex; align-items: center; gap: 4px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .go:active { transform: scale(.97); }
+  .go.ghost { background: var(--card); color: var(--sub); border: 1px solid var(--line); font-weight: 500; }
+  .entry-txt { flex: 1; min-width: 160px; font-size: 12.5px; color: var(--sub); overflow-wrap: anywhere; }
+  .noentry { margin-top: 10px; font-size: 11.5px; color: #9ca3af; }
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px); background: rgba(31,35,40,.92); color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 99; max-width: 86vw; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .empty, .loading, .err { text-align: center; color: var(--sub); padding: 40px 0; font-size: 13px; }
+  .err { color: var(--accent); }
+  .subs { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .sub-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; }
+  .sub-row .info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .sub-row .urgent { font-size: 11.5px; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+  .sub-row .none { font-size: 11.5px; color: var(--sub); }
+  .sub-row .ops { display: flex; gap: 6px; }
+  .sub-row .ops button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--ink); }
+  .sub-row .ops button.apply { color: var(--accent); border-color: var(--accent); }
+  .sub-empty { font-size: 12.5px; color: var(--sub); padding: 6px 0 10px; }
+  .sub-status { font-size: 12px; color: var(--sub); margin-top: 8px; min-height: 18px; }
+  .sub-status.ok { color: var(--tier-sure); }
+  .sub-status.bad { color: var(--accent); }
+  .sub-form-label { font-size: 12px; color: var(--sub); margin: 10px 0 6px; }
+  .nlbtn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .nlbtn.ghost { background: #fff; color: var(--accent); }
+  .nl-answer { margin-top: 10px; font-size: 12.5px; line-height: 1.7; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 8px 12px; color: #41474d; }
+  .nl-answer.miss { border-left-color: var(--line); background: var(--chip); }
+  footer.note { margin-top: 18px; font-size: 11.5px; color: var(--sub); line-height: 1.8; border-top: 1px dashed var(--line); padding-top: 12px; }
+  .maintabs { display: flex; gap: 8px; margin: 0 2px 14px; }
+  .maintabs button { flex: 1; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 11px 0; font-size: 14px; font-weight: 600; color: var(--sub); cursor: pointer; }
+  .maintabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .maintabs button span { font-weight: 500; font-size: 12px; margin-left: 4px; opacity: .85; }
+  .mt-desc { font-size: 12px; color: var(--sub); line-height: 1.7; margin: 4px 0 10px; }
+  .badge.score { background: #1f2328; color: #fff; margin-left: 6px; }
+  .badge.msrc { background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
+  .badge.mainb { background: var(--tier-sure-bg); color: var(--tier-sure); margin-left: 6px; }
+  .badge.dead { background: var(--accent); color: #fff; margin-left: 6px; }
+  .fb-row { display: flex; gap: 6px; margin-top: 8px; }
+  .fb-btn { border: 1px solid var(--line); background: #fff; color: var(--sub); border-radius: 999px; padding: 2px 10px; font-size: 11.5px; cursor: pointer; }
+  .fb-btn.on { background: var(--tier-sure-bg); border-color: var(--tier-sure); color: var(--tier-sure); }
+  .fb-btn.on.bad { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  #todayPanel .today-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line); }
+  #todayPanel .today-row:first-child { border-top: 0; }
+  #todayPanel .today-rank { flex: 0 0 18px; text-align: right; font-weight: 700; font-size: 13px; color: var(--accent); }
+  #todayPanel .today-body { flex: 1; min-width: 0; }
+  #todayPanel .today-t { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  #todayPanel .today-m { font-size: 11.5px; color: var(--sub); margin-top: 2px; overflow-wrap: anywhere; }
+  #todayPanel .today-act { flex: 0 0 auto; }
+  #todayPanel .today-act a, #todayPanel .today-act button { display: inline-block; border: 0; border-radius: 8px; padding: 3px 9px; font-size: 12px; background: var(--accent-soft); color: var(--accent); text-decoration: none; cursor: pointer; }
+  #todayPanel .today-sub { font-size: 11.5px; font-weight: 600; color: var(--sub); margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+  #todayPanel .today-act .na { font-size: 11px; color: var(--sub); white-space: nowrap; }
+  @media (max-width: 560px) {
+    header.top h1 { font-size: 18px; }
+    .maintabs button { font-size: 13px; padding: 10px 0; }
+  }
+
+.cloud-authbar{position:sticky;top:0;z-index:80;background:var(--card);border-bottom:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;box-shadow:0 1px 6px rgba(16,24,40,.04)}
+.cloud-authbar .ca-left{display:flex;align-items:baseline;gap:8px;font-size:13px}
+.cloud-authbar .ca-left b{font-size:15px}
+.cloud-authbar .ca-left span{color:var(--sub);font-size:11.5px}
+.cloud-authbar .ca-right{display:flex;align-items:center;gap:8px}
+.cloud-authbar button,.ca-panel button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 12px;font-size:12.5px;cursor:pointer;color:var(--ink)}
+.cloud-authbar button.primary,.ca-panel button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.cloud-authbar button:disabled,.ca-panel button:disabled{opacity:.55;cursor:not-allowed}
+.ca-chip{font-size:11.5px;color:var(--tier-sure);background:var(--tier-sure-bg);border-radius:999px;padding:3px 9px}
+.ca-panel{max-width:832px;margin:10px auto -6px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.ca-panel h3{font-size:13px;margin:0 0 8px}
+.ca-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ca-row input{flex:1;min-width:140px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13.5px;outline:none}
+.ca-row input:focus{border-color:var(--accent)}
+.ca-err{color:var(--accent);font-size:12px;min-height:16px}
+.ca-msg{color:var(--tier-sure);font-size:12px;min-height:16px}
+.ca-div{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:11.5px;margin:6px 0}
+.ca-div:before,.ca-div:after{content:"";flex:1;height:1px;background:var(--line)}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+</head>
+<body>
+
+<div class="cloud-authbar">
+  <div class="ca-left"><b>零花</b><span id="caStatus">未登录 · 公开目录可直接浏览，反馈与订阅登录后云同步</span></div>
+  <div class="ca-right">
+    <span class="ca-chip" id="caUser" hidden></span>
+    <button type="button" class="primary" id="caLogin">登录 / 注册</button>
+    <button type="button" id="caLogout" hidden>退出</button>
+  </div>
+</div>
+<section class="ca-panel" id="caPanel" hidden>
+  <h3>登录 / 注册 <span style="font-weight:400;color:var(--sub);font-size:11.5px">手机号验证码或微信授权，同一入口自动区分新老用户</span></h3>
+  <div class="ca-row">
+    <input id="caPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号" autocomplete="tel">
+    <button type="button" id="caSend">获取验证码</button>
+  </div>
+  <div class="ca-err" id="caPhoneErr"></div>
+  <div class="ca-row">
+    <input id="caCode" type="text" inputmode="numeric" maxlength="8" placeholder="短信验证码" autocomplete="one-time-code">
+    <button type="button" class="primary" id="caSubmit">登录 / 注册</button>
+  </div>
+  <div class="ca-err" id="caErr"></div>
+  <div class="ca-div">或</div>
+  <button type="button" id="caWechat">使用微信登录</button>
+  <div class="ca-msg" id="caMsg"></div>
+</section>
+
+<script>
+
+var PUBLIC_CONFIG = {"endpoint": "https://linghua-yangmao.app.workbuddy.host", "oauthRelayBaseUrl": "https://www.workbuddy.cn/v2/as/genie-baas/oauth", "publishableKey": "wbpk_QwHfYW4HDmR0panbAf04TH_ekp6O47LwK0kU2zxW7hx2s5Yb9Epjuki"};
+if (!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud) {
+  document.getElementById('err').hidden = false;
+  document.getElementById('err').textContent = '云服务 SDK 加载失败，请检查网络后刷新。';
+  throw new Error('WorkBuddyCloud SDK unavailable');
+}
+var cloud = window.WorkBuddyCloud.createWorkBuddyCloud(PUBLIC_CONFIG);
+var AUTH = cloud.auth, DB = cloud.database;
+var sessionUser = null;
+var pendingOtp = null, resendLeft = 0, resendTimer = null;
+var STATIC = { activities: [], multi: [] };
+var DATABASE_ID = "PgNNNketlexgRfDNazmTnP";
+var SUB_DB_ID = "baV9jPtoA8iJs1zybS0hMR";
+var MULTI_DB_ID = "UakUgbH9H907MFNgiPfEhS";
+var FB_DB_ID = "IVYyQAsREvQmWuTCOeyvnm";
+
+var staticReady = Promise.all([
+  fetch('./data/activities.json').then(function (r) { if (!r.ok) throw new Error('activities'); return r.json(); })
+    .then(function (a) { STATIC.activities = a; }),
+  fetch('./data/multi_clusters.json').then(function (r) { if (!r.ok) throw new Error('multi'); return r.json(); })
+    .then(function (a) { STATIC.multi = a; })
+]);
+
+function caErrText(e) {
+  if (!e) return '操作失败，请重试';
+  if (e.kind === 'network' || /network|fetch/i.test(String(e.message || ''))) return '网络异常，请检查连接后重试';
+  if (e.kind === 'unauthenticated' || /401|unauthenticated/i.test(String(e.message || ''))) return '登录已失效，请重新登录';
+  return String(e.message || '操作失败，请重试');
+}
+function caRenderUser(u) {
+  sessionUser = u || null;
+  document.getElementById('caUser').hidden = !u;
+  document.getElementById('caLogin').hidden = !!u;
+  document.getElementById('caLogout').hidden = !u;
+  document.getElementById('caPanel').hidden = true;
+  if (u) {
+    document.getElementById('caUser').textContent = u.name ? ('已登录 · ' + u.name) : '已登录';
+    document.getElementById('caStatus').textContent = '已登录 · 反馈与订阅云端同步，仅本人可见';
+  } else {
+    document.getElementById('caStatus').textContent = '未登录 · 公开目录可直接浏览，反馈与订阅登录后云同步';
+  }
+}
+function caRestore() {
+  return AUTH.getSession().then(function (r) {
+    caRenderUser(r.error ? null : (r.data && r.data.session ? r.data.session.user : null));
+    return r;
+  });
+}
+function caContinueStartup() { caRestore(); }
+function caRestoreAuth() {
+  var url = new URL(location.href);
+  if (!url.searchParams.has('code') && !url.searchParams.has('error')) { caContinueStartup(); return; }
+  var provider = url.searchParams.get('provider');
+  if (provider !== 'wechat' && provider !== 'workbuddy') {
+    document.getElementById('caPanel').hidden = false;
+    document.getElementById('caErr').textContent = '授权回调缺少有效的登录方式，请重新登录。';
+    return;
+  }
+  var handler = provider === 'workbuddy' ? AUTH.handleWorkBuddyCallback : AUTH.handleWechatWebCallback;
+  if (typeof handler !== 'function') {
+    document.getElementById('caPanel').hidden = false;
+    document.getElementById('caErr').textContent = '暂时无法使用此方式登录，请稍后重试。';
+    return;
+  }
+  handler.call(AUTH).then(function (r) {
+    if (r.error) {
+      document.getElementById('caPanel').hidden = false;
+      document.getElementById('caErr').textContent = caErrText(r.error);
+      return;
+    }
+    if (r.data && r.data.session) {
+      ['code', 'state', 'provider'].forEach(function (k) { url.searchParams.delete(k); });
+      history.replaceState(null, '', url.pathname + url.search + url.hash);
+      caRenderUser(r.data.session.user || null);
+    } else { caContinueStartup(); }
+  });
+}
+
+var db = (function () {
+  function paginate(rows, o) {
+    var off = Number(o.startCursor || 0) || 0;
+    var size = Number(o.pageSize || 200) || 200;
+    var slice = rows.slice(off, off + size);
+    var fields = o.fields && o.fields.length ? o.fields : null;
+    var items = fields ? slice.map(function (r) {
+      var x = {};
+      fields.forEach(function (f) { x[f] = r[f]; });
+      return x;
+    }) : slice;
+    return {
+      results: items,
+      hasMore: off + slice.length < rows.length,
+      nextCursor: String(off + slice.length)
+    };
+  }
+  function mapSub(r) {
+    var spec = {};
+    try { spec = JSON.parse(r.activity_id || '{}'); } catch (e) {}
+    return {
+      id: r.id, record_id: r.id, sid: spec.sid || ('sub_' + r.id),
+      bank: spec.bank || '', tier: spec.tier || '', keyword: spec.keyword || '',
+      days_ahead: r.days_ahead, created: String(r.created_at || '').slice(0, 10), active: 1
+    };
+  }
+  return {
+    query: function (o) {
+      if (o.databaseId === SUB_DB_ID) {
+        if (!sessionUser) return Promise.resolve({ results: [], hasMore: false });
+        return DB.from('subscriptions').select('id, activity_id, days_ahead, created_at')
+          .order('created_at', { ascending: false }).limit(100)
+          .then(function (r) {
+            if (r.error) return { results: [], hasMore: false };
+            return { results: (r.data || []).map(mapSub), hasMore: false };
+          });
+      }
+      return staticReady.then(function () {
+        return paginate(o.databaseId === MULTI_DB_ID ? STATIC.multi : STATIC.activities, o);
+      });
+    },
+    addRecord: function (o) {
+      if (!sessionUser) {
+        document.getElementById('caStatus').textContent = '登录后可将反馈与订阅同步到云端（仅本人可见）';
+        return Promise.reject(new Error('not login'));
+      }
+      var p = o.properties || {};
+      var val = function (k) { return p[k] && p[k].text != null ? p[k].text : (p[k] && p[k].number); };
+      if (o.databaseId === FB_DB_ID) {
+        return DB.from('feedback').insert({
+          kind: val('kind'), item_id: val('id'), title: val('title'),
+          ts: val('ts'), weight: 1, owner_name: sessionUser.name || null
+        }).select('id');
+      }
+      if (o.databaseId === SUB_DB_ID) {
+        return DB.from('subscriptions').insert({
+          activity_id: JSON.stringify({ sid: val('sid'), bank: val('bank'), tier: val('tier'), keyword: val('keyword') }),
+          days_ahead: Number(val('days_ahead')) || 3,
+          owner_name: sessionUser.name || null
+        }).select('id');
+      }
+      return Promise.reject(new Error('unsupported write'));
+    },
+    deleteRecord: function (o) {
+      if (o.databaseId === SUB_DB_ID && sessionUser) {
+        return DB.from('subscriptions').delete().eq('id', Number(o.recordId)).select('id');
+      }
+      return Promise.reject(new Error('not login'));
+    },
+    getSchema: function () { return staticReady.then(function () { return {}; }); },
+    onUpdated: function () {}
+  };
+})();
+
+</script>
+<script>
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function clearErr() { $('caErr').textContent = ''; $('caPhoneErr').textContent = ''; $('caMsg').textContent = ''; }
+  $('caLogin').addEventListener('click', function () { clearErr(); $('caPanel').hidden = false; $('caPhone').focus(); });
+  $('caLogout').addEventListener('click', function () {
+    AUTH.signOut().then(function (r) {
+      if (r.error) { $('caErr').textContent = caErrText(r.error); return; }
+      caRenderUser(null);
+    });
+  });
+  $('caPhone').addEventListener('input', function () { $('caPhoneErr').textContent = ''; });
+  $('caSend').addEventListener('click', function () {
+    clearErr();
+    var phone = $('caPhone').value.trim();
+    if (!/^1\d{10}$/.test(phone)) { $('caPhoneErr').textContent = '请输入正确的 11 位手机号'; return; }
+    if (resendLeft > 0) return;
+    $('caSend').disabled = true;
+    AUTH.sendOtp({ phone: phone }).then(function (r) {
+      $('caSend').disabled = false;
+      if (r.error) { $('caErr').textContent = caErrText(r.error); return; }
+      pendingOtp = { phone: phone, verificationId: r.data.verificationId, isExistingUser: r.data.isExistingUser };
+      $('caMsg').textContent = '验证码已发送，请填写后提交';
+      resendLeft = 60;
+      resendTimer = setInterval(function () {
+        resendLeft--;
+        $('caSend').textContent = resendLeft > 0 ? (resendLeft + 's 后重发') : '获取验证码';
+        if (resendLeft <= 0) clearInterval(resendTimer);
+      }, 1000);
+    });
+  });
+  $('caSubmit').addEventListener('click', function () {
+    clearErr();
+    var phone = $('caPhone').value.trim(), token = $('caCode').value.trim();
+    if (!pendingOtp || pendingOtp.phone !== phone) { $('caErr').textContent = '请先获取当前手机号的验证码'; return; }
+    if (!token) { $('caErr').textContent = '请输入验证码'; return; }
+    $('caSubmit').disabled = true;
+    AUTH.verifyOtp({ phone: pendingOtp.phone, verificationId: pendingOtp.verificationId,
+                     isExistingUser: pendingOtp.isExistingUser, token: token }).then(function (r) {
+      $('caSubmit').disabled = false;
+      if (r.error) { $('caErr').textContent = caErrText(r.error); return; }
+      pendingOtp = null; $('caCode').value = ''; $('caMsg').textContent = '';
+      caRenderUser(r.data && r.data.user ? r.data.user : (r.data && r.data.session ? r.data.session.user : null));
+    });
+  });
+  $('caWechat').addEventListener('click', function () {
+    clearErr();
+    var back = new URL(location.href);
+    back.pathname = '/';
+    ['code', 'state', 'provider'].forEach(function (k) { back.searchParams.delete(k); });
+    AUTH.signInWithOAuth({ provider: 'wechat', redirectTo: back.toString() }).then(function (r) {
+      if (r.error) { $('caErr').textContent = caErrText(r.error); return; }
+      if (r.data && r.data.url) location.assign(r.data.url);
+    });
+  });
+  AUTH.onAuthStateChange(function (event, sess) {
+    if (event === 'SIGNED_OUT') caRenderUser(null);
+    else if (sess && sess.user) caRenderUser(sess.user);
+  });
+  document.addEventListener('DOMContentLoaded', caRestoreAuth);
+})();
+</script>
+<div class="wrap">
+  <header class="top">
+    <h1>零花 · 羊毛筛选台<small>不额外花钱就能拿的银行权益</small></h1>
+    <div class="snapshot" id="snapshot" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">数据快照：加载中…</div>
+  </header>
+
+  <div class="count" id="expHint" style="margin:-6px 2px 12px"></div>
+
+  <nav class="seg maintabs" id="maintabs" aria-label="数据视图切换">
+    <button data-tab="main" class="on">羊毛精选</button>
+    <button data-tab="multi">多源线报<span id="mtTabCount"></span></button>
+  </nav>
+
+  <section class="panel" id="todayPanel" hidden>
+    <h2>今日可领 <span class="hint" id="todayHint"></span><button type="button" id="fbExport" class="fb-btn" style="float:right;font-weight:400">导出反馈</button></h2>
+    <div id="todayList"></div>
+  </section>
+
+  <div id="mainView">
+  <section class="stats" id="stats" aria-label="总体统计">
+    <div class="stat"><b id="st-total" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>总条目</span></div>
+    <div class="stat"><b id="st-sure" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>确认零成本</span></div>
+    <div class="stat"><b id="st-pend" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>待核实</span></div>
+    <div class="stat"><b id="st-recy" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>可回收</span></div>
+    <div class="stat hot"><b id="st-urgent" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP">–</b><span>今日截止</span></div>
+  </section>
+
+  <div class="panel">
+    <h2>方案包（一键套用规则组合）</h2>
+    <div class="presets" id="presets">
+      <button class="preset" data-preset="white">纯白嫖</button>
+      <button class="preset" data-preset="phone">话费党</button>
+      <button class="preset" data-preset="early">早八人</button>
+      <button class="preset" data-preset="rescue">临期抢救</button>
+      <button class="preset" data-preset="reset">重置全部</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>截止窗口<span class="hint">按打开当天计算</span></h2>
+    <div class="seg" id="deadlineSeg">
+      <button data-dl="all" class="on">全部</button>
+      <button data-dl="today" class="hot">当日截止</button>
+      <button data-dl="3d" class="hot">3 天内</button>
+      <button data-dl="7d" class="hot">7 天内</button>
+      <button data-dl="month">12 月内</button>
+      <button data-dl="none">未标注</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>分类</h2>
+    <div class="chips" id="groupChips">
+      <button class="chip" data-group="bank">银行权益</button>
+      <button class="chip" data-group="app">平台任务</button>
+      <button class="chip" data-group="policy">政策福利</button>
+    </div>
+    <h2 style="margin-top:12px">档位</h2>
+    <div class="chips" id="tierChips">
+      <button class="chip tier-sure" data-tier="sure">确认零成本</button>
+      <button class="chip tier-pend" data-tier="pend">待核实</button>
+      <button class="chip tier-recy" data-tier="recy">可回收等价物</button>
+    </div>
+    <h2 style="margin-top:12px">银行 / 渠道</h2>
+    <div class="chips" id="bankChips"></div>
+    <h2 style="margin-top:12px">权益类型</h2>
+    <div class="chips" id="welfareChips"></div>
+    <h2 style="margin-top:12px">频次</h2>
+    <div class="chips" id="freqChips"></div>
+  </div>
+
+  <div class="panel">
+    <h2>临期订阅<span class="hint">保存筛选规则，每日刷新时自动评估临期项</span></h2>
+    <div class="subs" id="subsBox"></div>
+    <div class="sub-empty" id="subsEmpty">还没有订阅——选好条件后点「保存订阅」；每日自动刷新会按提前天数评估临期项并邮件提醒。</div>
+    <div class="sub-form-label">银行 / 渠道（可多选）</div>
+    <div class="chips" id="subBankChips"></div>
+    <div class="sub-form-label">档位（可多选）</div>
+    <div class="chips" id="subTierChips">
+      <button class="chip tier-sure" data-tier="sure">确认零成本</button>
+      <button class="chip tier-pend" data-tier="pend">待核实</button>
+      <button class="chip tier-recy" data-tier="recy">可回收等价物</button>
+    </div>
+    <div class="sub-form-label">提前天数</div>
+    <div class="seg" id="subDaysSeg">
+      <button data-days="1">提前 1 天</button>
+      <button data-days="3" class="on">提前 3 天</button>
+      <button data-days="7">提前 7 天</button>
+    </div>
+    <div class="row">
+      <input type="search" id="subKw" placeholder="关键词（可选），如：立减金、话费、答题">
+      <button class="preset" id="subSaveBtn">保存订阅</button>
+    </div>
+    <div class="sub-status" id="subStatus"></div>
+  </div>
+
+  <div class="panel">
+    <h2>问零花<span class="hint">自然语言查羊毛，本地解析秒回；复杂问题可唤起 Agent 深挖</span></h2>
+    <div class="row">
+      <input type="search" id="nlInput" placeholder="例如：工行 7 天内到期的立减金；招行有什么白嫖？">
+      <button class="nlbtn" id="nlAskBtn">问零花</button>
+      <button class="nlbtn ghost" id="nlAiBtn">Agent 深挖</button>
+    </div>
+    <div class="nl-answer" id="nlAnswer" hidden></div>
+  </div>
+
+  <div class="panel">
+    <div class="row">
+      <input type="search" id="kw" placeholder="搜索活动名 / 玩法 / 入口关键词，如：立减金、话费、答题">
+      <select id="sort">
+        <option value="urgency">排序：截止紧急优先</option>
+        <option value="bank">排序：按银行</option>
+        <option value="name">排序：按名称</option>
+      </select>
+      <span class="count" id="count" data-sp-bindable="database" data-sp-database-id="PgNNNketlexgRfDNazmTnP"></span>
+    </div>
+  </div>
+
+  <main class="list" id="list"></main>
+  <div class="loading" id="loading">正在从云端活动库加载…</div>
+  <div class="err" id="err" hidden></div>
+  </div><!-- /mainView -->
+
+  <section id="multiView" hidden>
+    <div class="panel">
+      <h2>多源线报<span class="hint" id="mtSnap">加载中…</span></h2>
+      <div class="mt-desc"><b>线索层</b>：F 通道 13 源全量直采 + CDP 真实浏览器渲染 → 同题跨源去重合簇，按评分与去同族互证票数排序；已失效条目按站方失效共识标红，未标红不等于已核验。「羊毛精选」为<b>确认层</b>（结构化活动库，按零成本门槛分级），同题条目以「已在主库」徽标标注。</div>
+      <section class="stats" id="mtStats" aria-label="多源统计">
+        <div class="stat"><b id="mt-total">–</b><span>去重簇</span></div>
+        <div class="stat hot"><b id="mt-high">–</b><span>高价值 ≥8</span></div>
+        <div class="stat"><b id="mt-mid">–</b><span>关注 4–7</span></div>
+        <div class="stat"><b id="mt-cross">–</b><span>多源互证</span></div>
+      </section>
+      <div class="seg" id="mtTier">
+        <button data-mt="hm" class="on">高价值+关注</button>
+        <button data-mt="high">仅高价值</button>
+        <button data-mt="all">全部</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="search" id="mtKw" placeholder="搜索多源线报，如：立减金、猫卡、话费">
+        <span class="count" id="mtCount"></span>
+      </div>
+    </div>
+    <main class="list" id="mtList"></main>
+    <div style="text-align:center;margin:6px 0 14px"><button class="preset" id="mtMoreBtn" hidden>显示更多</button></div>
+    <div class="loading" id="mtLoading" hidden>正在从云端多源库加载…</div>
+    <div class="err" id="mtErr" hidden></div>
+    <footer class="note">
+      <div>多源口径：13 源当日全量分页抓取 → L1 URL 规范化 → L2 标题指纹（数字矛盾不合）→ L4 主副本（上游原帖 &gt; 聚合 &gt; 论坛）。评分沿用羊毛筛选词表（召回优先），高价值区可能含假阳性——简报只是线索，一切以活动页实测为准。</div>
+      <div>徽标：「已在主库」= 同题 14 天内已在线报酷通道（浏览器/直采）报过（标题指纹匹配，数字矛盾不算同题）；「N 源互证（去同族 M 票）」= 同运营家族（如 daydayzhuan↔yyok 疑似同源）只算 1 票，M 为有效票数。</div>
+      <div>诚实边界：线报屋无限滚动仅首屏；小刀分类只抓 2 类；各源普通班前 8 页（周日深抓 20 页），历史长尾不回溯；线报吧（xb8a）为门户壳暂缓。来源仅原帖链接，未核验入口与门槛。</div>
+    </footer>
+  </section>
+
+  <footer class="note">
+    <div>口径：唯一排序键是「拿到这张券你自己要掏多少钱」——掏 0 元（或话费/缴费这类刚性支出）才算零成本。待核实档=线报未写门槛；可回收档=话费/油卡/电商卡/乘车券。</div>
+    <div>数据为公开线报的二次汇总快照，银行活动以官方页面为准；本工具不代扣费、不碰账号凭证，入口一律跳转官方 APP。银行归属与地区为关键词推断，与原帖语境可能有出入；待核实档系归一化标题，单银行超 28 条的长尾在源清单中截断。</div>
+    <div>采集管线：线报酷三源（日更主帖 / 点档速览 / 实时散帖）→ 解析去重 → v4 分级 → 每日自动增量刷新 → 入库。「今日截止 / N 天内」按打开当天计算。</div>
+    <div>临期订阅：匿名打开可查看与保存草稿（本地缓存），保存到云端需登录态；每日刷新时会按订阅规则评估临期项。问零花：本地解析直接套筛选，「Agent 深挖」唤起 WorkBuddy 查询云端库。</div>
+  </footer>
+</div>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+(function () {
+  /* db 兼容层由上方全局脚本提供 */
+  var errBox = document.getElementById('err');
+  var listBox = document.getElementById('list');
+  var loadingBox = document.getElementById('loading');
+
+  function fail(msg) {
+    loadingBox.hidden = true;
+    errBox.hidden = false;
+    errBox.textContent = msg;
+  }
+  if (!db) {
+    fail('当前环境未接入数据库，请在 WorkBuddy 资料库中打开本页面。');
+    return;
+  }
+  var DATABASE_ID = "PgNNNketlexgRfDNazmTnP";
+  var SUB_DB_ID = "baV9jPtoA8iJs1zybS0hMR";
+  var MULTI_DB_ID = "UakUgbH9H907MFNgiPfEhS";
+  var TODAY = new Date().getDate();
+
+  var ALL = [];
+  var SUBS = [];
+  var MT = [];            // 多源线报簇（懒加载）
+  var MT_LOADED = false;
+  var mtState = { tier: 'hm', kw: '', limit: 300 };
+  var reloading = false;
+  var state = { groups: [], tiers: [], dl: 'all', banks: [], welfares: [], freqs: [], kw: '', sort: 'urgency' };
+  var subState = { banks: [], tiers: [], days: 3, kw: '' };
+  var BANK_ORDER = ['工行','建行','农行','中行','交行','邮储','招行','平安','兴业','中信','浦发','民生','光大','华夏','广发','上海银行','浙商','移动','电信','联通','云闪付','其他'];
+
+  function esc(s) { return String(s == null ? '' : s); }
+  function msgOf(e) { return (e && (e.message || e.error && e.error.message)) || '未知错误'; }
+  function byLenDesc(a, b) { return b.length - a.length; }
+
+  function mark(el, dbId) {
+    try {
+      el.setAttribute('data-sp-bindable', 'database');
+      el.setAttribute('data-sp-database-id', dbId || DATABASE_ID);
+    } catch (e) {}
+    return el;
+  }
+
+  function bankSort(a, b) {
+    var ia = BANK_ORDER.indexOf(a), ib = BANK_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  }
+
+  function loadAll(startCursor, acc, guard) {
+    acc = acc || []; guard = guard || 0;
+    if (guard > 20) { finishLoad(acc); return; }
+    db.query({
+      databaseId: DATABASE_ID,
+      fields: ['id','bank','name','welfare','grade','tier','threshold','amount','freq','slot','deadline','deadline_day','status','src','region','desc','entry','snapshot','group'],
+      sorts: [{ property: 'id', direction: 'ascending' }],
+      pageSize: 200,
+      startCursor: startCursor
+    }).then(function (r) {
+      acc = acc.concat(r.results || []);
+      var next = r.nextCursor;
+      if (r.hasMore && next && next !== startCursor && (r.results || []).length) {
+        loadAll(next, acc, guard + 1);
+      } else {
+        finishLoad(acc);
+      }
+    }).catch(function (e) {
+      fail('数据加载失败：' + msgOf(e) + '，请刷新重试。');
+    });
+  }
+
+  function finishLoad(rows) {
+    rows.forEach(function (r) { r.g = (r.group === 'app' || r.group === 'policy') ? r.group : 'bank'; });
+    ALL = rows;
+    loadingBox.hidden = true;
+    var snap = '';
+    for (var i = 0; i < rows.length; i++) { if (rows[i].snapshot && rows[i].snapshot > snap) snap = rows[i].snapshot; }
+    document.getElementById('snapshot').textContent = '数据快照：' + (snap || '未知') + ' · 共 ' + rows.length + ' 条';
+    mark(document.getElementById('snapshot'));
+    var alive = visible();
+    document.getElementById('st-total').textContent = alive.length;
+    mark(document.getElementById('st-total'));
+    document.getElementById('st-sure').textContent = alive.filter(function (r) { return r.tier === 'sure'; }).length;
+    mark(document.getElementById('st-sure'));
+    document.getElementById('st-pend').textContent = alive.filter(function (r) { return r.tier === 'pend'; }).length;
+    mark(document.getElementById('st-pend'));
+    document.getElementById('st-recy').textContent = alive.filter(function (r) { return r.tier === 'recy'; }).length;
+    mark(document.getElementById('st-recy'));
+    document.getElementById('st-urgent').textContent = alive.filter(function (r) { return r.deadline_day === TODAY; }).length;
+    mark(document.getElementById('st-urgent'));
+    var expN = rows.length - alive.length;
+    var eh = document.getElementById('expHint');
+    if (eh) eh.textContent = '今日在架 ' + alive.length + ' 条 · 已自动收起 ' + expN + ' 条过期（按打开当天计算）';
+    buildChips();
+    buildSubBankChips();
+    render();
+    renderToday();
+    loadSubs();
+  }
+
+  function uniq(field) {
+    var seen = {}, out = [];
+    ALL.forEach(function (r) { var v = r[field]; if (v && !seen[v]) { seen[v] = 1; out.push(v); } });
+    return out;
+  }
+
+  function chipBtn(cls, label, val, box, groupKey, clickFn) {
+    var b = document.createElement('button');
+    b.className = cls;
+    b.textContent = label;
+    b.setAttribute('data-val', val);
+    b.addEventListener('click', function () { clickFn(val, b, groupKey); });
+    box.appendChild(b);
+    return b;
+  }
+
+  function buildChips() {
+    var banks = uniq('bank').sort(bankSort);
+    var bw = document.getElementById('bankChips');
+    bw.textContent = '';
+    banks.forEach(function (b) { chipBtn('chip', b, b, bw, 'banks', toggleChip); });
+    var wf = uniq('welfare').sort();
+    var ww = document.getElementById('welfareChips');
+    ww.textContent = '';
+    wf.forEach(function (w) { chipBtn('chip', w, w, ww, 'welfares', toggleChip); });
+    var fq = ['每日', '每周', '每月', '每年', '一次性', '未标注'];
+    var fqBox = document.getElementById('freqChips');
+    fqBox.textContent = '';
+    fq.forEach(function (f) { chipBtn('chip', f, f, fqBox, 'freqs', toggleChip); });
+    bindStaticUi();
+  }
+
+  var staticBound = false;
+  function bindStaticUi() {
+    if (staticBound) return; /* 静态控件只绑一次：onUpdated 重载时会再次调用 buildChips，重复绑定会让档位 chip 单击触发两次 toggle 而失灵 */
+    staticBound = true;
+    document.getElementById('tierChips').querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () { toggleChip(c.getAttribute('data-tier'), c, 'tiers'); });
+    });
+    document.getElementById('groupChips').querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () { toggleChip(c.getAttribute('data-group'), c, 'groups'); });
+    });
+    document.getElementById('deadlineSeg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('deadlineSeg').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        state.dl = b.getAttribute('data-dl');
+        clearPresets();
+        render();
+      });
+    });
+    document.getElementById('presets').querySelectorAll('.preset').forEach(function (p) {
+      p.addEventListener('click', function () { applyPreset(p.getAttribute('data-preset'), p); });
+    });
+    document.getElementById('kw').addEventListener('input', function (e) { state.kw = e.target.value.trim(); clearPresets(); render(); });
+    document.getElementById('sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
+    /* 多源线报 tab */
+    Array.prototype.forEach.call(document.querySelectorAll('#maintabs button'), function (b) {
+      b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#mtTier button'), function (b) {
+      b.addEventListener('click', function () {
+        mtState.tier = b.getAttribute('data-mt');
+        mtState.limit = 300;
+        Array.prototype.forEach.call(document.querySelectorAll('#mtTier button'), function (x) { x.className = x === b ? 'on' : ''; });
+        mtRender();
+      });
+    });
+    document.getElementById('mtKw').addEventListener('input', function (e) {
+      mtState.kw = e.target.value.trim();
+      mtState.limit = 300;
+      mtRender();
+    });
+    document.getElementById('mtMoreBtn').addEventListener('click', function () {
+      mtState.limit += 400;
+      mtRender();
+    });
+    document.getElementById('nlAskBtn').addEventListener('click', runNL);
+    document.getElementById('nlAiBtn').addEventListener('click', askAI);
+    document.getElementById('nlInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') runNL(); });
+  }
+
+  function toggleChip(val, btn, group) {
+    var arr = state[group];
+    var i = arr.indexOf(val);
+    if (i >= 0) { arr.splice(i, 1); btn.classList.remove('on'); }
+    else { arr.push(val); btn.classList.add('on'); }
+    clearPresets();
+    render();
+  }
+
+  function clearPresets() {
+    document.getElementById('presets').querySelectorAll('.preset').forEach(function (p) { p.classList.remove('on'); });
+  }
+
+  function syncChipsUI() {
+    document.querySelectorAll('.chip[data-val]').forEach(function (c) { c.classList.remove('on'); });
+    document.querySelectorAll('#groupChips .chip').forEach(function (c) { c.classList.remove('on'); });
+    state.groups.forEach(function (v) { var c = document.querySelector('#groupChips .chip[data-group="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.tiers.forEach(function (v) { var c = document.querySelector('#tierChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.banks.forEach(function (v) { var c = document.querySelector('#bankChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.welfares.forEach(function (v) { var c = document.querySelector('#welfareChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    state.freqs.forEach(function (v) { var c = document.querySelector('#freqChips .chip[data-val="' + v + '"]'); if (c) c.classList.add('on'); });
+    document.getElementById('kw').value = state.kw;
+    document.querySelectorAll('#deadlineSeg button').forEach(function (b) {
+      b.classList.toggle('on', b.getAttribute('data-dl') === state.dl);
+    });
+  }
+
+  function applyPreset(name, btn) {
+    state.tiers = []; state.banks = []; state.welfares = []; state.freqs = []; state.groups = []; state.kw = '';
+    if (name === 'white') { state.tiers = ['sure']; }
+    else if (name === 'phone') { state.tiers = ['recy']; state.welfares = ['话费']; }
+    else if (name === 'early') { state.dl = 'today'; state.freqs = ['每日']; }
+    else if (name === 'rescue') { state.dl = '3d'; state.tiers = ['sure', 'recy']; }
+    else if (name === 'reset') { state.dl = 'all'; }
+    syncChipsUI();
+    clearPresets();
+    if (name !== 'reset') btn.classList.add('on');
+    render();
+  }
+
+  function dlOk(r) {
+    var d = r.deadline_day;
+    if (state.dl === 'all') return true;
+    if (state.dl === 'none') return !d;
+    if (!d) return false;
+    if (state.dl === 'today') return d === TODAY;
+    if (state.dl === '3d') return d >= TODAY && d <= TODAY + 3;
+    if (state.dl === '7d') return d >= TODAY && d <= TODAY + 7;
+    if (state.dl === 'month') return d >= TODAY && d <= 31;
+    return true;
+  }
+
+  function isExp(r) { return r.deadline_day && r.deadline_day < TODAY; }
+  function visible() { return ALL.filter(function (r) { return !isExp(r); }); }
+
+  function filtered() {
+    var kw = state.kw.toLowerCase();
+    return visible().filter(function (r) {
+      if (state.groups.length && state.groups.indexOf(r.g) < 0) return false;
+      if (state.tiers.length && state.tiers.indexOf(r.tier) < 0) return false;
+      if (state.banks.length && state.banks.indexOf(r.bank) < 0) return false;
+      if (state.welfares.length && state.welfares.indexOf(r.welfare) < 0) return false;
+      if (state.freqs.length && state.freqs.indexOf(r.freq) < 0) return false;
+      if (!dlOk(r)) return false;
+      if (kw) {
+        var blob = (r.name + ' ' + r.desc + ' ' + r.entry + ' ' + r.threshold + ' ' + r.slot).toLowerCase();
+        if (blob.indexOf(kw) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function sortRows(rows) {
+    var s = state.sort;
+    return rows.sort(function (a, b) {
+      if (s === 'bank') {
+        var ia = BANK_ORDER.indexOf(a.bank), ib = BANK_ORDER.indexOf(b.bank);
+        var ka = ia < 0 ? 90 + a.bank.charCodeAt(0) : ia, kb = ib < 0 ? 90 + b.bank.charCodeAt(0) : ib;
+        if (ka !== kb) return ka - kb;
+        return (b.deadline_day || 0) - (a.deadline_day || 0);
+      }
+      if (s === 'name') { return a.name.localeCompare(b.name, 'zh'); }
+      var da = a.deadline_day || 99, db2 = b.deadline_day || 99;
+      if (da !== db2) return da - db2;
+      var ta = a.tier === 'sure' ? 0 : (a.tier === 'recy' ? 1 : 2), tb = b.tier === 'sure' ? 0 : (b.tier === 'recy' ? 1 : 2);
+      if (ta !== tb) return ta - tb;
+      return a.name.localeCompare(b.name, 'zh');
+    });
+  }
+
+  var TIER_LABEL = { sure: '确认零成本', pend: '待核实', recy: '可回收' };
+
+  /* ============ 入口复制 / Toast ============ */
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2000);
+  }
+
+  function legacyCopy(s) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = s;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  function copyText(s) {
+    var done = function () { toast('入口已复制，去对应 App 粘贴打开'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(s).then(done, function () {
+        toast(legacyCopy(s) ? '入口已复制，去对应 App 粘贴打开' : '复制失败，请长按入口文字手动复制');
+      });
+    } else {
+      toast(legacyCopy(s) ? '入口已复制，去对应 App 粘贴打开' : '复制失败，请长按入口文字手动复制');
+    }
+  }
+
+  /* ============ 反馈（我领到了 / 入口失效）回写：本地先记，登录后尝试云端 ============ */
+  var FB_DB_ID = 'IVYyQAsREvQmWuTCOeyvnm';
+  var FB_KEY = 'wool_feedback_v1';
+  var FB_META_KEY = 'wool_feedback_meta_v1';
+
+  function fbLoad() {
+    try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function fbSave(m) {
+    try { localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function fbMeta() {
+    try { return JSON.parse(localStorage.getItem(FB_META_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function fbExport() {
+    var m = fbLoad(), meta = fbMeta();
+    var keys = Object.keys(m).filter(function (k) { return m[k] === 1 || m[k] === 2; });
+    if (!keys.length) { toast('本机还没有反馈记录'); return; }
+    var lines = ['id,kind,ts,name'];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], d = meta[k] || {};
+      var name = String(d.name || '').replace(/"/g, '""');
+      lines.push([k, m[k] === 1 ? 'got' : 'dead', d.ts || '', '"' + name + '"'].join(','));
+    }
+    var blob = new window.Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = '零花-本机反馈-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast('已导出本机反馈 ' + keys.length + ' 条');
+  }
+  function feedbackRow(r) {
+    var cur = fbLoad()[r.id] || 0;
+    var row = document.createElement('div');
+    row.className = 'fb-row';
+    var b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.className = 'fb-btn' + (cur === 1 ? ' on' : '');
+    b1.textContent = cur === 1 ? '✓ 我领到了' : '我领到了';
+    var b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.className = 'fb-btn' + (cur === 2 ? ' on bad' : '');
+    b2.textContent = cur === 2 ? '✓ 已报入口失效' : '入口失效';
+    function set(kind) {
+      var mm = fbLoad();
+      mm[r.id] = kind;
+      fbSave(mm);
+      var mt = fbMeta();
+      mt[r.id] = { kind: kind, ts: new Date().toISOString(), name: String(r.name || '') };
+      try { localStorage.setItem(FB_META_KEY, JSON.stringify(mt)); } catch (e) {}
+      toast(kind === 1 ? '已记录：领到了' : '已记录：入口失效');
+      try {
+        if (db && typeof db.addRecord === 'function') {
+          db.addRecord({
+            databaseId: FB_DB_ID,
+            properties: {
+              id: { text: String(r.id) },
+              kind: { text: kind === 1 ? 'got' : 'dead' },
+              title: { text: String(r.name || '') },
+              ts: { text: new Date().toISOString() },
+              weight: { number: 1 }
+            }
+          }).catch(function () { /* 未登录/失败：本地已记，不阻塞 */ });
+        }
+      } catch (e) {}
+      var c2 = fbLoad()[r.id] || 0;
+      b1.className = 'fb-btn' + (c2 === 1 ? ' on' : '');
+      b1.textContent = c2 === 1 ? '✓ 我领到了' : '我领到了';
+      b2.className = 'fb-btn' + (c2 === 2 ? ' on bad' : '');
+      b2.textContent = c2 === 2 ? '✓ 已报入口失效' : '入口失效';
+      /* 通知最外层的应用（如鉴权版零花）：由已登录会话写入云端反馈库 */
+      try {
+        if (window.top && window.top !== window) {
+          window.top.postMessage({
+            type: 'wool_feedback',
+            id: String(r.id),
+            kind: kind === 1 ? 'got' : 'dead',
+            title: String(r.name || '')
+          }, '*');
+        }
+      } catch (e) {}
+    }
+    b1.addEventListener('click', function () { set(1); });
+    b2.addEventListener('click', function () { set(2); });
+    row.appendChild(b1);
+    row.appendChild(b2);
+    return row;
+  }
+
+  function render() {
+    var rows = sortRows(filtered());
+    document.getElementById('count').textContent = '命中 ' + rows.length + ' / ' + visible().length + ' 条';
+    mark(document.getElementById('count'));
+    listBox.textContent = '';
+    if (!rows.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = '没有命中的条目——试着放宽截止窗口或清空几个筛选条件。';
+      listBox.appendChild(e);
+      return;
+    }
+    rows.forEach(function (r) {
+      var card = document.createElement('div');
+      card.className = 'card';
+
+      var t = document.createElement('div');
+      t.className = 't';
+      var nm = document.createElement('span');
+      nm.className = 'name';
+      nm.textContent = esc(r.name);
+      mark(nm);
+      t.appendChild(nm);
+      var bd = document.createElement('span');
+      bd.className = 'badge ' + (r.tier === 'sure' ? 'sure' : r.tier === 'pend' ? 'pend' : 'recy');
+      bd.textContent = TIER_LABEL[r.tier] || r.tier;
+      mark(bd);
+      t.appendChild(bd);
+      var d = r.deadline_day;
+      if (d === TODAY) {
+        var ug = document.createElement('span');
+        ug.className = 'badge urgent';
+        ug.textContent = '今日截止';
+        mark(ug);
+        t.appendChild(ug);
+      } else if (d > TODAY && d <= TODAY + 7) {
+        var u2 = document.createElement('span');
+        u2.className = 'badge urgent';
+        u2.textContent = (d - TODAY) + ' 天内截止';
+        mark(u2);
+        t.appendChild(u2);
+      }
+      card.appendChild(t);
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      [r.bank, r.welfare, r.amount, r.threshold, r.freq, r.slot, r.region ? '限' + r.region : '', r.src].forEach(function (v) {
+        if (!v) return;
+        var tg = document.createElement('span');
+        tg.className = 'tag' + (v === r.amount ? ' money' : '');
+        tg.textContent = esc(v);
+        mark(tg);
+        meta.appendChild(tg);
+      });
+      if (r.deadline) {
+        var dl = document.createElement('span');
+        dl.className = 'tag';
+        dl.textContent = '截止 ' + esc(r.deadline) + (r.status ? '（' + esc(r.status) + '）' : '');
+        mark(dl);
+        meta.appendChild(dl);
+      }
+      card.appendChild(meta);
+
+      if (r.desc) {
+        var dsc = document.createElement('div');
+        dsc.className = 'desc';
+        dsc.textContent = esc(r.desc);
+        mark(dsc);
+        card.appendChild(dsc);
+      }
+      if (r.entry) {
+        var m = String(r.entry).match(/https?:\/\/[^\s"'）)】]+/i);
+        var hasUrl = !!m;
+        // 线报酷/羊毛村/省省吧等来源页 = 原帖而非活动入口：按钮如实写「看原帖」
+        var isPost = hasUrl && /^https?:\/\/(?:[a-z0-9-]+\.)*(?:xianbao\.fun|ym2\.cc|playai\.ren)(?:\/|$)/i.test(m[0]);
+        var row = document.createElement('div');
+        row.className = 'entry-row';
+        if (hasUrl) {
+          var link = document.createElement('a');
+          link.className = isPost ? 'go ghost' : 'go';
+          link.href = m[0];
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = isPost ? '看原帖 ↗' : '打开入口 ↗';
+          mark(link);
+          row.appendChild(link);
+        } else {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'go';
+          btn.textContent = '复制入口 ↗';
+          btn.addEventListener('click', function () { copyText(r.entry); });
+          row.appendChild(btn);
+        }
+        var rest = hasUrl ? String(r.entry).replace(m[0], '').trim() : String(r.entry);
+        if (!rest && isPost) rest = '原帖未附活动入口，可打开原帖看评论区补充';
+        if (rest) {
+          var txt = document.createElement('span');
+          txt.className = 'entry-txt';
+          txt.textContent = esc(rest);
+          mark(txt);
+          row.appendChild(txt);
+        }
+        mark(row);
+        card.appendChild(row);
+      } else {
+        var ne = document.createElement('div');
+        ne.className = 'noentry';
+        ne.textContent = 'ⓘ 入口未标注 · 玩法见来源描述，以官方渠道为准';
+        mark(ne);
+        card.appendChild(ne);
+      }
+      card.appendChild(feedbackRow(r));
+      listBox.appendChild(card);
+    });
+  }
+
+  /* ============ 多源线报 tab ============ */
+
+  function switchTab(tab) {
+    var mainView = document.getElementById('mainView');
+    var multiView = document.getElementById('multiView');
+    var onMain = tab === 'main';
+    mainView.hidden = !onMain;
+    multiView.hidden = onMain;
+    var btns = document.querySelectorAll('#maintabs button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].className = btns[i].getAttribute('data-tab') === tab ? 'on' : '';
+    }
+    if (!onMain && !MT_LOADED) loadMulti();
+    window.scrollTo(0, 0);
+  }
+
+  /* ============ 今日可领（一个答案：主库确认层 Top + 多源新线索） ============ */
+
+  function welfareWeight(w) {
+    w = String(w || '');
+    if (w.indexOf('立减金') >= 0) return 1.0;        /* 立减金 > 话费 > 红包（用户定的前排优先级） */
+    if (w.indexOf('话费') >= 0) return 0.95;
+    if (w.indexOf('红包') >= 0) return 0.9;
+    if (w.indexOf('返现') >= 0 || w.indexOf('现金') >= 0) return 0.85;
+    if (w.indexOf('支付') >= 0 || w.indexOf('还款券') >= 0 || w.indexOf('消费券') >= 0) return 0.8;
+    if (w.indexOf('刷卡金') >= 0) return 0.25;        /* 刷卡金不排前面（需消费才抵扣，非直接到手） */
+    if (w.indexOf('积分') >= 0 || w.indexOf('金币') >= 0 || w.indexOf('E卡') >= 0 || w.indexOf('油卡') >= 0) return 0.55;
+    if (w.indexOf('税前扣除') >= 0 || w.indexOf('递延纳税') >= 0 || w.indexOf('政策福利') >= 0 ||
+        w.indexOf('保险待遇') >= 0 || w.indexOf('政府补贴') >= 0) return 0.15;
+    return 0.5;
+  }
+
+  function todayScore(r) {
+    var tw = r.tier === 'sure' ? 1.0 : (r.tier === 'recy' ? 0.85 : 0.65);   /* 可信度：确认零成本 > 可回收 > 待核实 */
+    var gw = r.grade === 'A' ? 1.0 : 0.8;                                   /* A 级比 B 级可信 */
+    var ww = welfareWeight(r.welfare);                                      /* 权益类型：立减金/话费/红包优先，刷卡金后置 */
+    var d = Number(r.deadline_day) || 0;
+    var u = 0.9;                                                             /* 未标截止给中性系数 */
+    if (d) { u = d === TODAY ? 1.5 : (1 + 1 / (1 + Math.max(0, d - TODAY))); } /* 截止越近越高 */
+    var m = String(r.amount || '').match(/(\d+(?:\.\d+)?)/);
+    var amt = m ? Math.min(100, parseFloat(m[1])) : 0;
+    return tw * gw * ww * u * (1 + amt / 100);                              /* 金额封顶 100 计 */
+  }
+
+  function todayActFor(r) {
+    if (!r.entry) {
+      var na = document.createElement('span');
+      na.className = 'na';
+      na.textContent = '入口未标注';
+      return na;
+    }
+    var mm = String(r.entry).match(/https?:\/\/[^\s"'）)】]+/i);
+    if (mm) {
+      var a = document.createElement('a');
+      a.href = mm[0];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:xianbao\.fun|ym2\.cc|playai\.ren)(?:\/|$)/i.test(mm[0]) ? '看原帖 ↗' : '去领 ↗';
+      return a;
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '复制路径';
+    btn.addEventListener('click', function () { copyText(r.entry); });
+    return btn;
+  }
+
+  function todayRow(rank, titleText, badges, metaText, actEl) {
+    var row = document.createElement('div');
+    row.className = 'today-row';
+    var rk = document.createElement('span');
+    rk.className = 'today-rank';
+    rk.textContent = rank;
+    row.appendChild(rk);
+    var body = document.createElement('div');
+    body.className = 'today-body';
+    var t = document.createElement('div');
+    t.className = 'today-t';
+    t.textContent = titleText;
+    for (var i = 0; i < badges.length; i++) { if (badges[i]) t.appendChild(badges[i]); }
+    body.appendChild(t);
+    var m = document.createElement('div');
+    m.className = 'today-m';
+    m.textContent = metaText;
+    body.appendChild(m);
+    row.appendChild(body);
+    if (actEl) {
+      var act = document.createElement('div');
+      act.className = 'today-act';
+      act.appendChild(actEl);
+      row.appendChild(act);
+    }
+    return row;
+  }
+
+  function renderToday() {
+    var panel = document.getElementById('todayPanel');
+    var box = document.getElementById('todayList');
+    var hint = document.getElementById('todayHint');
+    if (!panel || !box || !ALL.length) return;
+    panel.hidden = false;
+    box.textContent = '';
+
+    /* 主库确认层：在架条目按 可信度×截止近×金额 取 Top 8 */
+    var alive = visible();
+    var sorted = alive.concat().sort(function (a, b) { return todayScore(b) - todayScore(a); });
+    var nTop = Math.min(8, sorted.length);
+    for (var i = 0; i < nTop; i++) {
+      var r = sorted[i];
+      var badges = [];
+      var tb = document.createElement('span');
+      tb.className = 'badge ' + (r.tier === 'sure' ? 'sure' : r.tier === 'pend' ? 'pend' : 'recy');
+      tb.textContent = TIER_LABEL[r.tier] || r.tier;
+      badges.push(tb);
+      if (r.deadline_day === TODAY) {
+        var ug = document.createElement('span');
+        ug.className = 'badge urgent';
+        ug.textContent = '今日截止';
+        badges.push(ug);
+      }
+      var dlm = '';
+      if (r.deadline_day && r.deadline_day >= TODAY) {
+        dlm = r.deadline_day === TODAY ? '今日截止' : ('剩 ' + (r.deadline_day - TODAY) + ' 天');
+      }
+      var meta = [r.bank, r.welfare, r.amount, dlm].filter(function (x) { return x; }).join(' · ');
+      box.appendChild(todayRow(i + 1, r.name, badges, meta, todayActFor(r)));
+    }
+
+    /* 多源线索层：in_main=0 的 high/mid（未进主库）按「评分×时间衰减」取 Top 3；旧快照降权但不硬删 */
+    var leads = MT.filter(function (x) { return Number(x.in_main) === 0 && Number(x.invalid) !== 1 && (x.tier === 'high' || x.tier === 'mid'); });
+    function leadWeight(x) {
+      var age = 0;
+      if (x.snapshot && /^\d{4}-\d{2}-\d{2}$/.test(String(x.snapshot))) {
+        var t1 = new Date(String(x.snapshot) + 'T00:00:00');
+        var t2 = new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00');
+        age = Math.max(0, Math.round((t2 - t1) / 86400000));
+      }
+      return { w: Number(x.score || 0) * Math.pow(0.82, age), age: age };
+    }
+    function leadKey(x) { return x.id || x.title; }
+    var lw = {};
+    leads.forEach(function (x) { lw[leadKey(x)] = leadWeight(x); });
+    leads.sort(function (a, b) { return (lw[leadKey(b)].w - lw[leadKey(a)].w) || String(b.snapshot || '').localeCompare(String(a.snapshot || '')); });
+    var nLead = Math.min(3, leads.length);
+    if (nLead) {
+      var sub = document.createElement('div');
+      sub.className = 'today-sub';
+      sub.textContent = '多源线索层 Top 3（未进主库 · 待核验，非确认可领；旧快照按天降权）';
+      box.appendChild(sub);
+      for (var j = 0; j < nLead; j++) {
+        var q = leads[j];
+        var lb = [];
+        var sb = document.createElement('span');
+        sb.className = 'badge score';
+        sb.textContent = '[' + q.score + ']';
+        lb.push(sb);
+        if (Number(q.n_votes) > 1) {
+          var nb = document.createElement('span');
+          nb.className = 'badge msrc';
+          nb.textContent = Number(q.n_votes) + ' 源互证';
+          lb.push(nb);
+        }
+        var age = lw[leadKey(q)].age;
+        var lm = [q.source, q.snapshot ? ('快照 ' + q.snapshot) : '', age > 0 ? (age + ' 天前·已降权') : ''].filter(function (x) { return x; }).join(' · ');
+        var la = document.createElement('a');
+        la.href = q.url;
+        la.target = '_blank';
+        la.rel = 'noopener noreferrer';
+        la.textContent = '看原帖 ↗';
+        box.appendChild(todayRow(j + 1, q.title, lb, lm, la));
+      }
+    }
+    if (hint) {
+      hint.textContent = '主库确认层 Top 8（立减金/话费/红包优先 × 可信度 × 截止近 × 金额）' + (nLead ? ' + 多源线索层 Top 3（待核验）' : '') + ' · 在架 ' + alive.length + ' 条';
+    }
+  }
+
+  function loadMulti(startCursor, acc, guard) {
+    acc = acc || []; guard = guard || 0;
+    var loadingBox = document.getElementById('mtLoading');
+    var errBox = document.getElementById('mtErr');
+    if (!startCursor) { loadingBox.hidden = false; errBox.hidden = true; }
+    /* 分页上限 60 页 × 200 = 12000 条（原 15 页封顶 3000 → 库增长到 3483 后按 id 升序截断，最新快照被挡在加载集外） */
+    if (guard > 60) { finishMulti(acc); return; }
+    db.query({
+      databaseId: MULTI_DB_ID,
+      fields: ['id', 'title', 'url', 'score', 'tier', 'source', 'sources', 'n_src', 'n_votes', 'n_items', 'snapshot', 'in_main', 'invalid', 'consensus'],
+      sorts: [{ property: 'id', direction: 'ascending' }],
+      pageSize: 200,
+      startCursor: startCursor
+    }).then(function (r) {
+      if (!r || !r.results) { /* 平台 SDK 失败时不 reject，可能 resolve 出非标准结构；详情进 console，不直接访问其私有字段 */
+        console.warn('multi load error', r);
+        loadingBox.hidden = true;
+        errBox.hidden = false;
+        errBox.textContent = '多源数据加载失败：数据源暂不可用，请稍后刷新重试。';
+        return;
+      }
+      acc = acc.concat(r.results);
+      var next = r.nextCursor;
+      if (r.hasMore && next && next !== startCursor && r.results.length) {
+        loadMulti(next, acc, guard + 1);
+      } else {
+        finishMulti(acc);
+      }
+    }).catch(function (e) {
+      loadingBox.hidden = true;
+      errBox.hidden = false;
+      errBox.textContent = '多源数据加载失败：' + msgOf(e) + '，请刷新重试。';
+    });
+  }
+
+  function finishMulti(rows) {
+    MT = rows;
+    MT_LOADED = true;
+    document.getElementById('mtLoading').hidden = true;
+    var snap = '';
+    for (var i = 0; i < rows.length; i++) { if (rows[i].snapshot && rows[i].snapshot > snap) snap = rows[i].snapshot; }
+    var nHigh = rows.filter(function (r) { return r.tier === 'high'; }).length;
+    var nMid = rows.filter(function (r) { return r.tier === 'mid'; }).length;
+    var nCross = rows.filter(function (r) { return Number(r.n_src) > 1; }).length;
+    var nMain = rows.filter(function (r) { return Number(r.in_main) > 0; }).length;
+    document.getElementById('mt-total').textContent = rows.length;
+    document.getElementById('mt-high').textContent = nHigh;
+    document.getElementById('mt-mid').textContent = nMid;
+    document.getElementById('mt-cross').textContent = nCross;
+    document.getElementById('mtSnap').textContent = snap ? ('快照 ' + snap + ' · ' + rows.length + ' 簇' + (nMain ? ' · 已在主库 ' + nMain + ' 条' : '')) : '';
+    var tabCnt = document.getElementById('mtTabCount');
+    tabCnt.textContent = nHigh ? ' ' + nHigh : '';
+    mtRender();
+    renderToday();
+  }
+
+  function mtVisible() {
+    var kw = mtState.kw.toLowerCase();
+    return MT.filter(function (r) {
+      if (mtState.tier === 'hm' && !(r.tier === 'high' || r.tier === 'mid')) return false;
+      if (mtState.tier === 'high' && r.tier !== 'high') return false;
+      if (kw) {
+        var hay = (String(r.title) + ' ' + String(r.sources) + ' ' + String(r.source)).toLowerCase();
+        if (hay.indexOf(kw) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  function mtRender() {
+    var listBox = document.getElementById('mtList');
+    var rows = mtVisible().sort(function (a, b) {
+      return (Number(b.score) - Number(a.score)) || (Number(b.n_src) - Number(a.n_src)) || String(a.id).localeCompare(String(b.id));
+    });
+    var countEl = document.getElementById('mtCount');
+    countEl.textContent = '命中 ' + Math.min(rows.length, mtState.limit) + ' / ' + rows.length + ' 簇';
+    listBox.textContent = '';
+    var moreBtn = document.getElementById('mtMoreBtn');
+    moreBtn.hidden = rows.length <= mtState.limit;
+    /* 分批渲染：数据已全量在内存（loadMulti 拉满 1880 簇），「显示更多」按钮按 mtState.limit 逐批展开 DOM，非数据截断 */
+    var show = [];
+    for (var si = 0; si < rows.length && si < mtState.limit; si++) show.push(rows[si]);
+    if (!show.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = mtState.kw ? '没有命中的多源线报——换个关键词试试。' : '该档位暂无线报。';
+      listBox.appendChild(e);
+      return;
+    }
+    show.forEach(function (r) {
+      var card = document.createElement('div');
+      card.className = 'card';
+      var t = document.createElement('div');
+      t.className = 't';
+      var nm = document.createElement('span');
+      nm.className = 'name';
+      nm.textContent = esc(r.title);
+      t.appendChild(nm);
+      var sc = document.createElement('span');
+      sc.className = 'badge score';
+      sc.textContent = '[' + esc(r.score) + ']';
+      t.appendChild(sc);
+      var tierBadge = document.createElement('span');
+      tierBadge.className = 'badge ' + (r.tier === 'high' ? 'urgent' : r.tier === 'mid' ? 'pend' : 'recy');
+      tierBadge.textContent = r.tier === 'high' ? '高价值' : r.tier === 'mid' ? '关注' : '长尾';
+      t.appendChild(tierBadge);
+      if (Number(r.n_src) > 1) {
+        var ms = document.createElement('span');
+        ms.className = 'badge msrc';
+        var nv = Number(r.n_votes);
+        ms.textContent = (nv > 0 && nv < Number(r.n_src))
+          ? (esc(r.n_src) + ' 源互证（去同族 ' + nv + ' 票）')
+          : (esc(r.n_src) + ' 源互证');
+        ms.title = esc(r.sources);
+        t.appendChild(ms);
+      }
+      if (Number(r.in_main) > 0) {
+        var mb = document.createElement('span');
+        mb.className = 'badge mainb';
+        mb.textContent = '已在主库';
+        mb.title = '该题 A/B 通道（线报酷浏览器 / 直采）14 天内已报过同题，非独立新线报';
+        t.appendChild(mb);
+      }
+      if (Number(r.invalid) === 1) {
+        var dbd = document.createElement('span');
+        dbd.className = 'badge dead';
+        dbd.textContent = '已失效';
+        dbd.title = '线报酷失效共识投票判为已失效/已抢完（consensus=' + esc(r.consensus || '') + '）';
+        t.appendChild(dbd);
+      }
+      card.appendChild(t);
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      [String(r.source || ''), r.n_items > 1 ? '合并 ' + r.n_items + ' 条' : ''].forEach(function (v) {
+        if (!v) return;
+        var tg = document.createElement('span');
+        tg.className = 'tag';
+        tg.textContent = esc(v);
+        meta.appendChild(tg);
+      });
+      card.appendChild(meta);
+      if (r.url) {
+        var row = document.createElement('div');
+        row.className = 'entry-row';
+        var link = document.createElement('a');
+        link.className = 'go ghost';
+        link.href = r.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = '看原帖 ↗';
+        row.appendChild(link);
+        if (Number(r.n_src) > 1) {
+          var txt = document.createElement('span');
+          txt.className = 'entry-txt';
+          txt.textContent = '同题多源互证：' + esc(r.sources);
+          row.appendChild(txt);
+        }
+        card.appendChild(row);
+      }
+      listBox.appendChild(card);
+    });
+  }
+
+  /* ============ 临期订阅 ============ */
+
+  function buildSubBankChips() {
+    var bw = document.getElementById('subBankChips');
+    bw.textContent = '';
+    uniq('bank').sort(bankSort).forEach(function (b) { chipBtn('chip', b, b, bw, 'banks', toggleSubChip); });
+  }
+
+  function toggleSubChip(val, btn, group) {
+    var arr = subState[group];
+    var i = arr.indexOf(val);
+    if (i >= 0) { arr.splice(i, 1); btn.classList.remove('on'); }
+    else { arr.push(val); btn.classList.add('on'); }
+    saveDraft();
+  }
+
+  function saveDraft() {
+    try { localStorage.setItem('wool_sub_draft', JSON.stringify(subState)); } catch (e) {}
+  }
+
+  function restoreDraft() {
+    try {
+      var s = localStorage.getItem('wool_sub_draft');
+      if (!s) return;
+      var o = JSON.parse(s);
+      if (!o || typeof o !== 'object') return;
+      subState.banks = Array.isArray(o.banks) ? o.banks : [];
+      subState.tiers = Array.isArray(o.tiers) ? o.tiers : [];
+      subState.days = Number(o.days) || 3;
+      subState.kw = typeof o.kw === 'string' ? o.kw : '';
+    } catch (e) {}
+  }
+
+  function clearDraft() {
+    try { localStorage.removeItem('wool_sub_draft'); } catch (e) {}
+  }
+
+  function syncSubUI() {
+    document.querySelectorAll('#subBankChips .chip').forEach(function (c) {
+      c.classList.toggle('on', subState.banks.indexOf(c.getAttribute('data-val')) >= 0);
+    });
+    document.querySelectorAll('#subTierChips .chip').forEach(function (c) {
+      c.classList.toggle('on', subState.tiers.indexOf(c.getAttribute('data-tier')) >= 0);
+    });
+    document.querySelectorAll('#subDaysSeg button').forEach(function (b) {
+      b.classList.toggle('on', (Number(b.getAttribute('data-days')) || 3) === subState.days);
+    });
+    document.getElementById('subKw').value = subState.kw || '';
+  }
+
+  function subStatus(msg, kind) {
+    var el = document.getElementById('subStatus');
+    el.textContent = msg || '';
+    el.className = 'sub-status' + (kind ? ' ' + kind : '');
+  }
+
+  function saveSub() {
+    if (!subState.banks.length && !subState.tiers.length && !subState.kw) {
+      subStatus('请至少选择一家银行、一个档位，或填写关键词。', 'bad');
+      return;
+    }
+    var btn = document.getElementById('subSaveBtn');
+    btn.disabled = true;
+    var props = {
+      sid: { text: 'sub_' + Date.now() },
+      bank: { text: subState.banks.join(',') },
+      tier: { text: subState.tiers.join(',') },
+      days_ahead: { number: subState.days },
+      keyword: { text: subState.kw },
+      created: { text: new Date().toISOString().slice(0, 10) },
+      active: { number: 1 }
+    };
+    db.addRecord({ databaseId: SUB_DB_ID, properties: props }).then(function () {
+      subStatus('订阅已保存。每日自动刷新会按提前 ' + subState.days + ' 天评估临期项并邮件提醒。', 'ok');
+      subState = { banks: [], tiers: [], days: 3, kw: '' };
+      clearDraft();
+      syncSubUI();
+      loadSubs();
+    }).catch(function (e) {
+      var m = msgOf(e);
+      if (/not login|401|未登录/i.test(m)) {
+        subStatus('匿名打开不能写入云端，条件已存本地草稿——登录后打开本页点「保存订阅」即可。', 'bad');
+      } else {
+        subStatus('保存失败：' + m + '（条件已存本地草稿）', 'bad');
+      }
+      saveDraft();
+    }).then(function () { btn.disabled = false; });
+  }
+
+  function loadSubs() {
+    db.query({
+      databaseId: SUB_DB_ID,
+      fields: ['sid','bank','tier','days_ahead','keyword','created','active'],
+      pageSize: 100
+    }).then(function (r) {
+      SUBS = (r.results || []).filter(function (s) { return String(s.active == null ? '1' : s.active) !== '0'; });
+      renderSubs();
+    }).catch(function () { SUBS = []; renderSubs(); });
+  }
+
+  function subMatch(r, sub) {
+    var bs = String(sub.bank || '').split(',').filter(Boolean);
+    if (bs.length && bs.indexOf(r.bank) < 0) return false;
+    var ts = String(sub.tier || '').split(',').filter(Boolean);
+    if (ts.length && ts.indexOf(r.tier) < 0) return false;
+    var kw = String(sub.keyword || '').trim().toLowerCase();
+    if (kw) {
+      var blob = (r.name + ' ' + r.desc + ' ' + r.entry + ' ' + r.threshold + ' ' + r.slot).toLowerCase();
+      if (blob.indexOf(kw) < 0) return false;
+    }
+    var d = r.deadline_day;
+    if (!d) return false;
+    var da = Number(sub.days_ahead) || 3;
+    return d >= TODAY && d <= TODAY + da;
+  }
+
+  function subUrgentCount(sub) {
+    return ALL.filter(function (r) { return subMatch(r, sub); }).length;
+  }
+
+  function subLabel(sub) {
+    var parts = [];
+    var bs = String(sub.bank || '').split(',').filter(Boolean);
+    parts.push(bs.length ? bs.join(' / ') : '全部银行');
+    var ts = String(sub.tier || '').split(',').filter(Boolean);
+    if (ts.length) parts.push(ts.map(function (t) { return TIER_LABEL[t] || t; }).join(' / '));
+    if (sub.keyword) parts.push('「' + sub.keyword + '」');
+    parts.push('提前 ' + (Number(sub.days_ahead) || 3) + ' 天');
+    return parts.join(' · ');
+  }
+
+  function applySub(sub) {
+    state.banks = String(sub.bank || '').split(',').filter(Boolean);
+    state.tiers = String(sub.tier || '').split(',').filter(Boolean);
+    var da = Number(sub.days_ahead) || 3;
+    state.dl = da <= 1 ? 'today' : (da <= 3 ? '3d' : '7d');
+    state.kw = String(sub.keyword || '').trim();
+    state.welfares = [];
+    state.freqs = [];
+    state.groups = [];
+    syncChipsUI();
+    clearPresets();
+    render();
+    try { document.getElementById('list').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+
+  function delSub(sub) {
+    var id = sub.record_id || sub.id || sub.sid;
+    db.deleteRecord({ databaseId: SUB_DB_ID, recordId: id }).then(function () {
+      subStatus('已删除订阅。', 'ok');
+      loadSubs();
+    }).catch(function (e) {
+      subStatus('删除失败：' + msgOf(e) + '（需登录态）', 'bad');
+    });
+  }
+
+  function renderSubs() {
+    var box = document.getElementById('subsBox');
+    var empty = document.getElementById('subsEmpty');
+    box.textContent = '';
+    if (!SUBS.length) { empty.hidden = false; return; }
+    empty.hidden = true;
+    SUBS.forEach(function (sub) {
+      var row = document.createElement('div');
+      row.className = 'sub-row';
+      var info = document.createElement('div');
+      info.className = 'info';
+      var name = document.createElement('span');
+      name.textContent = subLabel(sub);
+      info.appendChild(name);
+      var n = subUrgentCount(sub);
+      var badge = document.createElement('span');
+      if (n > 0) {
+        badge.className = 'urgent';
+        badge.textContent = n + ' 条临期';
+      } else {
+        badge.className = 'none';
+        badge.textContent = '暂无临期';
+      }
+      info.appendChild(badge);
+      row.appendChild(info);
+      var ops = document.createElement('div');
+      ops.className = 'ops';
+      var ap = document.createElement('button');
+      ap.className = 'apply';
+      ap.textContent = '套用筛选';
+      ap.addEventListener('click', function () { applySub(sub); });
+      ops.appendChild(ap);
+      var del = document.createElement('button');
+      del.textContent = '删除';
+      del.addEventListener('click', function () { delSub(sub); });
+      ops.appendChild(del);
+      row.appendChild(ops);
+      box.appendChild(row);
+    });
+  }
+
+  function initSubForm() {
+    document.getElementById('subTierChips').querySelectorAll('.chip').forEach(function (c) {
+      c.addEventListener('click', function () { toggleSubChip(c.getAttribute('data-tier'), c, 'tiers'); });
+    });
+    document.getElementById('subDaysSeg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.getElementById('subDaysSeg').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        subState.days = Number(b.getAttribute('data-days')) || 3;
+        saveDraft();
+      });
+    });
+    document.getElementById('subKw').addEventListener('input', function (e) {
+      subState.kw = e.target.value.trim();
+      saveDraft();
+    });
+    document.getElementById('subSaveBtn').addEventListener('click', saveSub);
+  }
+
+  /* ============ 问零花（自然语言） ============ */
+
+  var BANK_ALIAS = {
+    '工商银行': '工行', '工银': '工行', '工商': '工行', '工行': '工行',
+    '建设银行': '建行', '建设': '建行', '建行': '建行',
+    '农业银行': '农行', '农业': '农行', '农行': '农行',
+    '中国银行': '中行', '中行': '中行',
+    '交通银行': '交行', '交通': '交行', '交行': '交行',
+    '邮储银行': '邮储', '邮政储蓄': '邮储', '邮政': '邮储', '邮储': '邮储',
+    '招商银行': '招行', '招商': '招行', '招行': '招行',
+    '平安银行': '平安', '平安': '平安',
+    '兴业银行': '兴业', '兴业': '兴业',
+    '中信银行': '中信', '中信': '中信',
+    '浦发银行': '浦发', '浦发': '浦发',
+    '民生银行': '民生', '民生': '民生',
+    '光大银行': '光大', '光大': '光大',
+    '华夏银行': '华夏', '华夏': '华夏',
+    '广发银行': '广发', '广发': '广发',
+    '上海银行': '上海银行', '上海': '上海银行', '沪': '上海银行',
+    '浙商银行': '浙商', '浙商': '浙商',
+    '中国移动': '移动', '移动': '移动',
+    '中国电信': '电信', '天翼': '电信', '电信': '电信',
+    '中国联通': '联通', '联通': '联通',
+    '云闪付': '云闪付', '银联': '云闪付',
+    '个税': '个税', '退税': '个税', '专项附加扣除': '个税', '年终奖': '个税',
+    '个人养老金': '个人养老金', '养老金': '个人养老金',
+    '税优健康险': '税优健康险', '住房公积金': '住房公积金', '公积金': '住房公积金',
+    '医保': '医保', '社保': '医保', '国家补贴': '国家补贴', '国补': '国家补贴',
+    '以旧换新': '国家补贴', '生育': '生育保险', '生育津贴': '生育保险', '失业': '失业保险', '高龄': '民政福利'
+  };
+  var GROUP_WORDS = [
+    ['平台任务', 'app'], ['平台', 'app'], ['app', 'app'],
+    ['政策福利', 'policy'], ['政策', 'policy'], ['政务', 'policy']
+  ];
+  var GROUP_LABEL = { bank: '银行权益', app: '平台任务', policy: '政策福利' };
+  var TIER_WORDS = [
+    ['白嫖', 'sure'], ['零成本', 'sure'], ['稳的', 'sure'],
+    ['待核实', 'pend'], ['待确认', 'pend'], ['没写门槛', 'pend'],
+    ['可回收', 'recy'], ['等价物', 'recy'], ['回收', 'recy']
+  ];
+  var TIME_WORDS = [
+    ['今天', 'today'], ['今日', 'today'], ['当天', 'today'],
+    ['三天内', '3d'], ['三天', '3d'], ['3天', '3d'],
+    ['七天内', '7d'], ['七天', '7d'], ['7天', '7d'], ['一周', '7d'],
+    ['这个月', 'month'], ['本月', 'month'], ['月内', 'month'], ['12月', 'month']
+  ];
+  var KW_WORDS = ['立减金', '立减', '支付券', '话费', '红包', '积分', '刷卡金', '优惠券', '返现', '消费券', '京东', '答题', '缴费', '视频会员', '会员', '乘车', '油卡', '电商卡', '微信', '支付宝', '云闪付', '碰一碰', '超市', '加油', '养老', '医保', '社保', '金币', '里程', '现金', '抽奖', '签约', '开通', '打卡'];
+  var DL_LABEL = { today: '当日截止', '3d': '3 天内', '7d': '7 天内', month: '12 月内' };
+
+  function eat(rest, word) { return rest.split(word).join('，'); }
+
+  function nlParse(raw) {
+    var q = String(raw || '').replace(/\s+/g, '');
+    var ql = q.toLowerCase();
+    var banks = [], tiers = [], groups = [], dl = '', kwParts = [];
+    var rest = q;
+    GROUP_WORDS.slice().sort(function (a, b) { return byLenDesc(a[0], b[0]); }).forEach(function (p) {
+      if (ql.indexOf(p[0]) >= 0) {
+        if (groups.indexOf(p[1]) < 0) groups.push(p[1]);
+        rest = eat(rest, p[0]);
+      }
+    });
+    Object.keys(BANK_ALIAS).sort(byLenDesc).forEach(function (k) {
+      if (rest.indexOf(k) >= 0) {
+        var v = BANK_ALIAS[k];
+        if (banks.indexOf(v) < 0) banks.push(v);
+        rest = eat(rest, k);
+      }
+    });
+    TIER_WORDS.slice().sort(function (a, b) { return byLenDesc(a[0], b[0]); }).forEach(function (p) {
+      if (rest.indexOf(p[0]) >= 0) {
+        if (tiers.indexOf(p[1]) < 0) tiers.push(p[1]);
+        rest = eat(rest, p[0]);
+      }
+    });
+    TIME_WORDS.slice().sort(function (a, b) { return byLenDesc(a[0], b[0]); }).forEach(function (p) {
+      if (!dl && rest.indexOf(p[0]) >= 0) {
+        dl = p[1];
+        rest = eat(rest, p[0]);
+      }
+    });
+    KW_WORDS.slice().sort(byLenDesc).forEach(function (w) {
+      if (rest.indexOf(w) >= 0 && kwParts.indexOf(w) < 0) {
+        kwParts.push(w);
+        rest = eat(rest, w);
+      }
+    });
+    var kw = kwParts.join(' ');
+    if (!kw) {
+      var residual = rest.replace(/[，。！？、,.!?~～:：;；"'“」『]/g, '');
+      residual = residual.replace(/(的|吗|呢|吧|啊|有没有|是要|想要|想看|查一下|查查|查询|看看|看看|有啥|有什么)+$/g, '');
+      if (residual.length >= 2) kw = residual.slice(0, 16);
+    }
+    var summaryParts = [];
+    if (groups.length) summaryParts.push('分类=' + groups.map(function (g) { return GROUP_LABEL[g] || g; }).join('/'));
+    if (banks.length) summaryParts.push('银行=' + banks.join('/'));
+    if (tiers.length) summaryParts.push('档位=' + tiers.map(function (t) { return TIER_LABEL[t] || t; }).join('/'));
+    if (dl) summaryParts.push('窗口=' + DL_LABEL[dl]);
+    if (kw) summaryParts.push('关键词=' + kw);
+    return { groups: groups, banks: banks, tiers: tiers, dl: dl, kw: kw, summary: summaryParts.join('，') };
+  }
+
+  function nlShow(msg, ok) {
+    var el = document.getElementById('nlAnswer');
+    el.textContent = msg;
+    el.className = 'nl-answer' + (ok ? '' : ' miss');
+    el.hidden = false;
+  }
+
+  function runNL() {
+    var raw = document.getElementById('nlInput').value;
+    if (!raw.trim()) { nlShow('先输入问题，例如「工行 7 天内到期的立减金」。', false); return; }
+    var p = nlParse(raw);
+    state.tiers = p.tiers;
+    state.banks = p.banks;
+    state.dl = p.dl || 'all';
+    state.kw = p.kw;
+    state.welfares = [];
+    state.freqs = [];
+    state.groups = p.groups || [];
+    syncChipsUI();
+    clearPresets();
+    render();
+    var n = filtered().length;
+    nlShow('理解：' + (p.summary || '未识别到具体条件，已展示全部') + '。命中 ' + n + ' 条，已套用筛选，结果见下方列表。', n > 0);
+  }
+
+  function askAI() {
+    var raw = document.getElementById('nlInput').value.trim();
+    if (!raw) { nlShow('先输入问题再唤起 Agent。', false); return; }
+    var wb = window.__SMART_PAGE__ && window.__SMART_PAGE__.workbench;
+    var prompt = '羊毛库查询：' + raw +
+      '。活动库 databaseId=PgNNNketlexgRfDNazmTnP（银行羊毛条目，字段：bank/name/welfare/grade/tier/threshold/amount/freq/slot/deadline/deadline_day/status/src/region/desc/entry/snapshot；tier 取值 sure=确认零成本 / pend=待核实 / recy=可回收等价物）。请查询云端库后汇总命中条目，标注截止时间与入口；只报库里真实存在的活动，不要编造。';
+    if (wb && typeof wb.launchWorkBuddy === 'function') {
+      wb.launchWorkBuddy({ prompt: prompt }).then(function () {
+        nlShow('已唤起 WorkBuddy Agent 深挖「' + raw + '」，请在对话中查看它的查询结果。', true);
+      }).catch(function () {
+        nlShow('唤起 Agent 失败，可把问题直接发到对话里让我查库。', false);
+      });
+    } else {
+      nlShow('当前环境不支持唤起 Agent（需在 WorkBuddy 内打开本页）；本地解析仍可直接用。', false);
+    }
+  }
+
+  /* ============ 启动 ============ */
+
+  restoreDraft();
+  initSubForm();
+  syncSubUI();
+  var fbExp = document.getElementById('fbExport');
+  if (fbExp) fbExp.addEventListener('click', fbExport);
+
+  if (typeof db.onUpdated === 'function') {
+    db.onUpdated(function () {
+      if (reloading) return;
+      reloading = true;
+      setTimeout(function () {
+        reloading = false;
+        loadAll(undefined, [], 0);
+      }, 800);
+    });
+  }
+
+  db.getSchema({ databaseId: DATABASE_ID }).then(function () {
+    loadAll(undefined, [], 0);
+  }).catch(function () {
+    loadAll(undefined, [], 0);
+  });
+
+  /* 今日可领聚合区需要多源线索层：首屏后台并行加载（不阻塞主库渲染） */
+  if (!MT_LOADED) loadMulti();
+})();
+</script>
+</body>
+</html>

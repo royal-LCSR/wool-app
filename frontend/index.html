@@ -95,6 +95,20 @@
   .badge.score { background: #1f2328; color: #fff; margin-left: 6px; }
   .badge.msrc { background: var(--accent-soft); color: var(--accent); margin-left: 6px; }
   .badge.mainb { background: var(--tier-sure-bg); color: var(--tier-sure); margin-left: 6px; }
+  .badge.dead { background: var(--accent); color: #fff; margin-left: 6px; }
+  .fb-row { display: flex; gap: 6px; margin-top: 8px; }
+  .fb-btn { border: 1px solid var(--line); background: #fff; color: var(--sub); border-radius: 999px; padding: 2px 10px; font-size: 11.5px; cursor: pointer; }
+  .fb-btn.on { background: var(--tier-sure-bg); border-color: var(--tier-sure); color: var(--tier-sure); }
+  .fb-btn.on.bad { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  #todayPanel .today-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line); }
+  #todayPanel .today-row:first-child { border-top: 0; }
+  #todayPanel .today-rank { flex: 0 0 18px; text-align: right; font-weight: 700; font-size: 13px; color: var(--accent); }
+  #todayPanel .today-body { flex: 1; min-width: 0; }
+  #todayPanel .today-t { font-size: 13.5px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  #todayPanel .today-m { font-size: 11.5px; color: var(--sub); margin-top: 2px; overflow-wrap: anywhere; }
+  #todayPanel .today-act { flex: 0 0 auto; }
+  #todayPanel .today-act a, #todayPanel .today-act button { display: inline-block; border: 0; border-radius: 8px; padding: 3px 9px; font-size: 12px; background: var(--accent-soft); color: var(--accent); text-decoration: none; cursor: pointer; }
+  #todayPanel .today-sub { font-size: 11.5px; font-weight: 600; color: var(--sub); margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
   @media (max-width: 560px) {
     header.top h1 { font-size: 18px; }
     .maintabs button { font-size: 13px; padding: 10px 0; }
@@ -114,6 +128,11 @@
     <button data-tab="main" class="on">羊毛精选</button>
     <button data-tab="multi">多源线报<span id="mtTabCount"></span></button>
   </nav>
+
+  <section class="panel" id="todayPanel" hidden>
+    <h2>今日可领 <span class="hint" id="todayHint"></span></h2>
+    <div id="todayList"></div>
+  </section>
 
   <div id="mainView">
   <section class="stats" id="stats" aria-label="总体统计">
@@ -355,6 +374,7 @@
     buildChips();
     buildSubBankChips();
     render();
+    renderToday();
     loadSubs();
   }
 
@@ -569,6 +589,60 @@
     }
   }
 
+  /* ============ 反馈（我领到了 / 入口失效）回写：本地先记，登录后尝试云端 ============ */
+  var FB_DB_ID = 'IVYyQAsREvQmWuTCOeyvnm';
+  var FB_KEY = 'wool_feedback_v1';
+
+  function fbLoad() {
+    try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function fbSave(m) {
+    try { localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function feedbackRow(r) {
+    var cur = fbLoad()[r.id] || 0;
+    var row = document.createElement('div');
+    row.className = 'fb-row';
+    var b1 = document.createElement('button');
+    b1.type = 'button';
+    b1.className = 'fb-btn' + (cur === 1 ? ' on' : '');
+    b1.textContent = cur === 1 ? '✓ 我领到了' : '我领到了';
+    var b2 = document.createElement('button');
+    b2.type = 'button';
+    b2.className = 'fb-btn' + (cur === 2 ? ' on bad' : '');
+    b2.textContent = cur === 2 ? '✓ 已报入口失效' : '入口失效';
+    function set(kind) {
+      var mm = fbLoad();
+      mm[r.id] = kind;
+      fbSave(mm);
+      toast(kind === 1 ? '已记录：领到了' : '已记录：入口失效');
+      try {
+        if (db && typeof db.addRecord === 'function') {
+          db.addRecord({
+            databaseId: FB_DB_ID,
+            properties: {
+              id: { text: String(r.id) },
+              kind: { text: kind === 1 ? 'got' : 'dead' },
+              title: { text: String(r.name || '') },
+              ts: { text: new Date().toISOString() },
+              weight: { number: 1 }
+            }
+          }).catch(function () { /* 未登录/失败：本地已记，不阻塞 */ });
+        }
+      } catch (e) {}
+      var c2 = fbLoad()[r.id] || 0;
+      b1.className = 'fb-btn' + (c2 === 1 ? ' on' : '');
+      b1.textContent = c2 === 1 ? '✓ 我领到了' : '我领到了';
+      b2.className = 'fb-btn' + (c2 === 2 ? ' on bad' : '');
+      b2.textContent = c2 === 2 ? '✓ 已报入口失效' : '入口失效';
+    }
+    b1.addEventListener('click', function () { set(1); });
+    b2.addEventListener('click', function () { set(2); });
+    row.appendChild(b1);
+    row.appendChild(b2);
+    return row;
+  }
+
   function render() {
     var rows = sortRows(filtered());
     document.getElementById('count').textContent = '命中 ' + rows.length + ' / ' + visible().length + ' 条';
@@ -681,6 +755,7 @@
         mark(ne);
         card.appendChild(ne);
       }
+      card.appendChild(feedbackRow(r));
       listBox.appendChild(card);
     });
   }
@@ -701,6 +776,134 @@
     window.scrollTo(0, 0);
   }
 
+  /* ============ 今日可领（一个答案：主库确认层 Top + 多源新线索） ============ */
+
+  function todayScore(r) {
+    var tw = r.tier === 'sure' ? 1.0 : (r.tier === 'recy' ? 0.85 : 0.65);   /* 可信度：确认零成本 > 可回收 > 待核实 */
+    var gw = r.grade === 'A' ? 1.0 : 0.8;                                   /* A 级比 B 级可信 */
+    var d = Number(r.deadline_day) || 0;
+    var u = 0.9;                                                             /* 未标截止给中性系数 */
+    if (d) { u = d === TODAY ? 1.5 : (1 + 1 / (1 + Math.max(0, d - TODAY))); } /* 截止越近越高 */
+    var m = String(r.amount || '').match(/(\d+(?:\.\d+)?)/);
+    var amt = m ? Math.min(100, parseFloat(m[1])) : 0;
+    return tw * gw * u * (1 + amt / 100);                                    /* 金额封顶 100 计 */
+  }
+
+  function todayActFor(r) {
+    if (!r.entry) return null;
+    var mm = String(r.entry).match(/https?:\/\/[^\s"'）)】]+/i);
+    if (mm) {
+      var a = document.createElement('a');
+      a.href = mm[0];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:xianbao\.fun|ym2\.cc|playai\.ren)(?:\/|$)/i.test(mm[0]) ? '看原帖 ↗' : '去领 ↗';
+      return a;
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '复制入口';
+    btn.addEventListener('click', function () { copyText(r.entry); });
+    return btn;
+  }
+
+  function todayRow(rank, titleText, badges, metaText, actEl) {
+    var row = document.createElement('div');
+    row.className = 'today-row';
+    var rk = document.createElement('span');
+    rk.className = 'today-rank';
+    rk.textContent = rank;
+    row.appendChild(rk);
+    var body = document.createElement('div');
+    body.className = 'today-body';
+    var t = document.createElement('div');
+    t.className = 'today-t';
+    t.textContent = titleText;
+    for (var i = 0; i < badges.length; i++) { if (badges[i]) t.appendChild(badges[i]); }
+    body.appendChild(t);
+    var m = document.createElement('div');
+    m.className = 'today-m';
+    m.textContent = metaText;
+    body.appendChild(m);
+    row.appendChild(body);
+    if (actEl) {
+      var act = document.createElement('div');
+      act.className = 'today-act';
+      act.appendChild(actEl);
+      row.appendChild(act);
+    }
+    return row;
+  }
+
+  function renderToday() {
+    var panel = document.getElementById('todayPanel');
+    var box = document.getElementById('todayList');
+    var hint = document.getElementById('todayHint');
+    if (!panel || !box || !ALL.length) return;
+    panel.hidden = false;
+    box.textContent = '';
+
+    /* 主库确认层：在架条目按 可信度×截止近×金额 取 Top 8 */
+    var alive = visible();
+    var sorted = alive.concat().sort(function (a, b) { return todayScore(b) - todayScore(a); });
+    var nTop = Math.min(8, sorted.length);
+    for (var i = 0; i < nTop; i++) {
+      var r = sorted[i];
+      var badges = [];
+      var tb = document.createElement('span');
+      tb.className = 'badge ' + (r.tier === 'sure' ? 'sure' : r.tier === 'pend' ? 'pend' : 'recy');
+      tb.textContent = TIER_LABEL[r.tier] || r.tier;
+      badges.push(tb);
+      if (r.deadline_day === TODAY) {
+        var ug = document.createElement('span');
+        ug.className = 'badge urgent';
+        ug.textContent = '今日截止';
+        badges.push(ug);
+      }
+      var dlm = '';
+      if (r.deadline_day && r.deadline_day >= TODAY) {
+        dlm = r.deadline_day === TODAY ? '今日截止' : ('剩 ' + (r.deadline_day - TODAY) + ' 天');
+      }
+      var meta = [r.bank, r.welfare, r.amount, dlm].filter(function (x) { return x; }).join(' · ');
+      box.appendChild(todayRow(i + 1, r.name, badges, meta, todayActFor(r)));
+    }
+
+    /* 多源线索层：in_main=0 的 high/mid（未进主库）按评分取 Top 3 */
+    var leads = MT.filter(function (x) { return Number(x.in_main) === 0 && Number(x.invalid) !== 1 && (x.tier === 'high' || x.tier === 'mid'); });
+    leads.sort(function (a, b) { return (Number(b.score) - Number(a.score)) || String(b.snapshot || '').localeCompare(String(a.snapshot || '')); });
+    var nLead = Math.min(3, leads.length);
+    if (nLead) {
+      var sub = document.createElement('div');
+      sub.className = 'today-sub';
+      sub.textContent = '多源新线索（线索层 · 未进主库，自建多源直采）';
+      box.appendChild(sub);
+      for (var j = 0; j < nLead; j++) {
+        var q = leads[j];
+        var lb = [];
+        var sb = document.createElement('span');
+        sb.className = 'badge score';
+        sb.textContent = '[' + q.score + ']';
+        lb.push(sb);
+        if (Number(q.n_votes) > 1) {
+          var nb = document.createElement('span');
+          nb.className = 'badge msrc';
+          nb.textContent = Number(q.n_votes) + ' 源互证';
+          lb.push(nb);
+        }
+        var lm = [q.source, q.snapshot ? ('快照 ' + q.snapshot) : ''].filter(function (x) { return x; }).join(' · ');
+        var la = document.createElement('a');
+        la.href = q.url;
+        la.target = '_blank';
+        la.rel = 'noopener noreferrer';
+        la.textContent = '看原帖 ↗';
+        box.appendChild(todayRow(j + 1, q.title, lb, lm, la));
+      }
+    }
+    if (hint) {
+      hint.textContent = '主库 Top 8（可信度×截止近×金额）' + (nLead ? ' + 多源新线索 Top 3' : '') + ' · 在架 ' + alive.length + ' 条';
+    }
+  }
+
   function loadMulti(startCursor, acc, guard) {
     acc = acc || []; guard = guard || 0;
     var loadingBox = document.getElementById('mtLoading');
@@ -710,7 +913,7 @@
     if (guard > 60) { finishMulti(acc); return; }
     db.query({
       databaseId: MULTI_DB_ID,
-      fields: ['id', 'title', 'url', 'score', 'tier', 'source', 'sources', 'n_src', 'n_votes', 'n_items', 'snapshot', 'in_main'],
+      fields: ['id', 'title', 'url', 'score', 'tier', 'source', 'sources', 'n_src', 'n_votes', 'n_items', 'snapshot', 'in_main', 'invalid', 'consensus'],
       sorts: [{ property: 'id', direction: 'ascending' }],
       pageSize: 200,
       startCursor: startCursor
@@ -754,6 +957,7 @@
     var tabCnt = document.getElementById('mtTabCount');
     tabCnt.textContent = nHigh ? ' ' + nHigh : '';
     mtRender();
+    renderToday();
   }
 
   function mtVisible() {
@@ -822,6 +1026,13 @@
         mb.textContent = '已在主库';
         mb.title = '该题 A/B 通道（线报酷浏览器 / 直采）14 天内已报过同题，非独立新线报';
         t.appendChild(mb);
+      }
+      if (Number(r.invalid) === 1) {
+        var dbd = document.createElement('span');
+        dbd.className = 'badge dead';
+        dbd.textContent = '已失效';
+        dbd.title = '线报酷失效共识投票判为已失效/已抢完（consensus=' + esc(r.consensus || '') + '）';
+        t.appendChild(dbd);
       }
       card.appendChild(t);
       var meta = document.createElement('div');
@@ -1238,6 +1449,9 @@
   }).catch(function () {
     loadAll(undefined, [], 0);
   });
+
+  /* 今日可领聚合区需要多源线索层：首屏后台并行加载（不阻塞主库渲染） */
+  if (!MT_LOADED) loadMulti();
 })();
 </script>
 </body>

@@ -249,7 +249,10 @@ def grade_item(title, block, channel, source=""):
 
 
 # ---------------------------------------------------------------- 简报解析
-ITEM_RE = re.compile(r"^(\d+)\.\s+\*\*\[(\d+(?:\.\d+)?)\]\s+(.+?)\*\*（(.+?)）\s*$")
+ITEM_RE = re.compile(r"^(\d+)\.\s+\*\*\[(\d+(?:\.\d+)?)\]\s+(.+?)\*\*(?:（(.+?)）)?\s*$")
+# 单通道简报（collect.py 直出格式）圆点条目：`- **[9] 标题**  ` 或 `- [7] 标题（来源）`
+BULLET_HI_RE = re.compile(r"^-\s+\*\*\[(\d+(?:\.\d+)?)\]\s+(.+?)\*\*(.*)$")
+BULLET_SC_RE = re.compile(r"^-\s+\[(\d+(?:\.\d+)?)\]\s+(.+?)（([^（）]+)）\s*(.*)$")
 SECTION_RE = re.compile(r"^#{2,6}\s+(.+?)\s*$")
 
 
@@ -290,7 +293,7 @@ def parse_table_row(ln):
             "channel": None, "block": block, "closed": True}
 
 
-def parse_brief(path):
+def parse_brief(path, default_channel=None):
     text = Path(path).read_text(encoding="utf-8")
     lines = text.splitlines()
     channel = None
@@ -313,13 +316,41 @@ def parse_brief(path):
         m = ITEM_RE.match(ln)
         if m and channel:
             cur = {"idx": int(m.group(1)), "score": float(m.group(2)), "title": m.group(3).strip(),
-                   "source": m.group(4).strip(), "channel": channel, "block": ""}
+                   "source": (m.group(4) or "").strip(), "channel": channel, "block": ""}
+            items.append(cur)
+            continue
+        # 单通道简报（如 2026-12-25 零花-情报简报：collect.py 直出，无「A 通道」小节标题）：
+        # 圆点条目 `- **[9] 标题**`（高价值）/`- [7] 标题（来源）`（关注），无通道标题时默认归「主帖」
+        mb = BULLET_HI_RE.match(ln)
+        if mb:
+            cur = {"idx": 0, "score": float(mb.group(1)), "title": mb.group(2).strip(),
+                   "source": "", "channel": channel or default_channel or "主帖",
+                   "block": (mb.group(3) or "").strip()}
+            items.append(cur)
+            continue
+        mb2 = BULLET_SC_RE.match(ln)
+        if mb2:
+            cur = {"idx": 0, "score": float(mb2.group(1)), "title": mb2.group(2).strip(),
+                   "source": mb2.group(3).strip(), "channel": channel or default_channel or "主帖",
+                   "block": (mb2.group(4) or "").strip()}
             items.append(cur)
             continue
         if cur is not None and ln.strip() and not cur.get("closed"):
             cur["block"] += ln.strip() + "\n"
         if ln.startswith("---") and cur is not None:
             cur = None
+    # 兼容 2026-12-18 起的新简报格式：编号标题行不含来源，来源在后续缩进行「来源：X｜...」
+    # 单通道简报为「来源 X｜...」（无冒号），一并兼容
+    for it in items:
+        if not it.get("source"):
+            sm = re.search(r"来源[:：]?\s*([^\n]+)", it.get("block", ""))
+            if sm:
+                it["source"] = sm.group(1).strip()
+            elif it.get("channel") == "省省吧":
+                # 省省吧条目：`- **[5.5] 标题**（建设银行｜非现金…） ｜…` → source 取括号内主体
+                mm = re.match(r"（([^｜）]+)", it.get("block", ""))
+                if mm:
+                    it["source"] = mm.group(1).strip()
     return items
 
 
@@ -465,13 +496,20 @@ def main():
     date = args.date
 
     brief = BRIEF_DIR / f"零花-每日情报合并简报-{date}.md"
-    if not brief.exists():
-        brief = BRIEF_DIR / f"零花-情报简报-{date}.md"
-    if not brief.exists():
-        print(f"NO_BRIEF {date}：当日情报简报不存在，跳过（管道日自动运行时属正常——未到早班生成时间）。")
-        return 2
+    if brief.exists():
+        items = parse_brief(brief)
+    else:
+        # 合并简报缺失（晚班模型未写出）时，直接从 3 份通道简报拼条目：A 情报 / B 浏览器 / E 省省吧
+        items = []
+        for pth, dch in ((BRIEF_DIR / f"零花-情报简报-{date}.md", "主帖"),
+                         (BRIEF_DIR / f"零花-浏览器线报-{date}.md", "散帖"),
+                         (BRIEF_DIR / f"零花-省省吧增量简报-{date}.md", "省省吧")):
+            if pth.exists():
+                items.extend(parse_brief(pth, default_channel=dch))
+        if not items:
+            print(f"NO_BRIEF {date}：当日情报简报不存在，跳过（管道日自动运行时属正常——未到早班生成时间）。")
+            return 2
 
-    items = parse_brief(brief)
     if not items:
         print(f"NO_ITEMS {date}：简报中无可解析条目。")
         return 2
@@ -510,15 +548,17 @@ def main():
         return 0
 
     before = db_count()
-    ok, errors = add_records(new_recs)
-    # 回读核验：按当日快照计数必须等于待新增数（防 CLI 静默失败）
+    # 同日可能分次补跑（如先补单通道后补全通道）：先记快照基数，核验用「增量差」而非绝对数
     snap_filter = {"property": {"property": "snapshot", "text": {"equals": date}}}
+    before_snap = db_count(snap_filter)
+    ok, errors = add_records(new_recs)
+    # 回读核验：本次新增写入数必须等于待新增数（防 CLI 静默失败）；同日补跑用增量差
     after_snap = db_count(snap_filter)
-    print(f"入库: {ok}/{len(new_recs)} 条 | 云端快照[{date}]记录数: {after_snap} | 库总量: {db_count()}（刷新前 {before}）")
+    print(f"入库: {ok}/{len(new_recs)} 条 | 云端快照[{date}]记录数: {after_snap}（前 {before_snap}，本次 +{after_snap - before_snap}） | 库总量: {db_count()}（刷新前 {before}）")
     if errors:
         for e in errors:
             print("ERROR:", e)
-    if after_snap == len(new_recs):
+    if after_snap - before_snap == len(new_recs):
         with open(JSONL, "a", encoding="utf-8") as f:
             for r in new_recs:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
